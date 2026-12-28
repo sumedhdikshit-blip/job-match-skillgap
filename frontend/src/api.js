@@ -1,4 +1,5 @@
-const API = 'http://localhost:8000'
+// set VITE_API_URL when the site is online
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 async function request(path, options) {
   let response

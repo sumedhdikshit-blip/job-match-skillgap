@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -84,10 +85,11 @@ STUDY_LINKS = {
 
 app = FastAPI()
 
-# Allow the React page (port 5173) to talk to this backend
+# Which web pages may talk to this backend (set ALLOWED_ORIGINS when online)
+ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[origin.strip().rstrip("/") for origin in ALLOWED_ORIGINS.split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -280,8 +282,12 @@ def read_docx(file):
             lines += [cell.text for cell in row.cells]
     return "\n".join(lines)
 
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+
 @app.post("/extract")
 def extract(file: UploadFile):
+    if file.size and file.size > MAX_FILE_SIZE:
+        raise HTTPException(413, "File is too big. The limit is 5 MB.")
     name = (file.filename or "").lower()
     try:
         text = read_docx(file.file) if name.endswith(".docx") else read_pdf(file.file)

@@ -53,6 +53,7 @@ export default function Student() {
 
   return (
     <>
+      <div className="noprint">
       <label>Your resume (PDF or Word, or paste the text)</label>
       <input type="file" accept=".pdf,.docx" onChange={uploadResume} />
       <textarea value={resume} onChange={(e) => setResume(e.target.value)} />
@@ -69,6 +70,7 @@ export default function Student() {
       <button onClick={analyze} disabled={!resume || !job || busy}>Analyze</button>
 
       <p>{message}</p>
+      </div>
 
       {report && <Results key={report.id} {...report} />}
     </>

@@ -38,6 +38,9 @@ export default function Results({ result, proof, leet, notes }) {
 
   return (
     <section>
+      <h2 className="printonly">Skill-gap report, {new Date().toLocaleDateString('en-IN')}</h2>
+      <button className="noprint" onClick={() => window.print()}>Download report (PDF)</button>
+      <p className="hint noprint">In the window that opens, choose "Save as PDF".</p>
       <div className="scores">
         <Score title="Claimed score" value={result.score} />
         {checked && <Score title="Proven score" value={percent(proven.length)} />}
@@ -65,7 +68,7 @@ export default function Results({ result, proof, leet, notes }) {
       })}
 
       {missing.length > 0 && (
-        <>
+        <div className="noprint">
           <h3>What if you learn...</h3>
           {missing.map((skill) => (
             <label key={skill} className="choice">
@@ -73,7 +76,7 @@ export default function Results({ result, proof, leet, notes }) {
             </label>
           ))}
           <p>Claimed score would be <b>{percent(matched.length + learned.length)}%</b> (now {result.score}%)</p>
-        </>
+        </div>
       )}
 
       {idea && (
@@ -88,7 +91,7 @@ export default function Results({ result, proof, leet, notes }) {
       )}
 
       {unproven.length > 0 && (
-        <>
+        <div className="noprint">
           <h3>Can you defend your resume?</h3>
           <p className="hint">Practice these for skills that nothing has proven yet.</p>
           {unproven.map((skill) => (
@@ -97,7 +100,7 @@ export default function Results({ result, proof, leet, notes }) {
               <ul>{(QUESTIONS[skill] || []).map((question) => <li key={question}>{question}</li>)}</ul>
             </details>
           ))}
-        </>
+        </div>
       )}
     </section>
   )
