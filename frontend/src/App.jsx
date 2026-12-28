@@ -7,6 +7,9 @@ export default function App() {
   const [username, setUsername] = useState('')
   const [proof, setProof] = useState(null)
   const [proofMessage, setProofMessage] = useState('')
+  const [leetName, setLeetName] = useState('')
+  const [leet, setLeet] = useState(null)
+  const [leetMessage, setLeetMessage] = useState('')
   const [message, setMessage] = useState('')
 
   async function uploadResume(e) {
@@ -45,11 +48,32 @@ export default function App() {
     }
   }
 
+  async function checkLeetCode() {
+    if (!leetName.trim()) return
+    setLeetMessage('Checking LeetCode...')
+    try {
+      const response = await fetch('http://localhost:8000/leetcode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: leetName }),
+      })
+      const data = await response.json()
+      if (!response.ok) return setLeetMessage(data.detail)
+      setLeet(data)
+      setLeetMessage('')
+    } catch {
+      setLeetMessage('Could not reach the backend. Is FastAPI running?')
+    }
+  }
+
   async function analyze() {
     setResult(null)
     setProof(null)
     setProofMessage('')
     checkGitHub()
+    setLeet(null)
+    setLeetMessage('')
+    checkLeetCode()
     setMessage('Analyzing...')
     try {
       const response = await fetch('http://localhost:8000/analyze', {
@@ -79,6 +103,9 @@ export default function App() {
       <label>GitHub username or profile link (optional)</label>
       <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} />
 
+      <label>LeetCode username or profile link (optional)</label>
+      <input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} />
+
       <button onClick={analyze} disabled={!resume || !job}>Analyze</button>
 
       <p>{message}</p>
@@ -103,6 +130,23 @@ export default function App() {
                       : result.matched.includes(skill) ? 'Only listed in resume' : 'Missing'}
                   </li>
                 ))}
+              </ul>
+            </>
+          )}
+
+          {leetMessage && <p>{leetMessage}</p>}
+          {leet && (
+            <>
+              <h3>LeetCode practice</h3>
+              <p>
+                Solved: {leet.solved.all} (Easy {leet.solved.easy}, Medium {leet.solved.medium}, Hard {leet.solved.hard})
+              </p>
+              <ul>
+                {[...result.matched, ...result.missing]
+                  .filter((skill) => leet.languages[skill])
+                  .map((skill) => (
+                    <li key={skill}>{skill}: {leet.languages[skill]} problems solved</li>
+                  ))}
               </ul>
             </>
           )}
