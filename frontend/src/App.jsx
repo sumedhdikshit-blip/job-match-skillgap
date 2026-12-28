@@ -10,7 +10,7 @@ export default function App() {
     const file = e.target.files[0]
     if (!file) return
     setResult(null)
-    setMessage('Reading PDF...')
+    setMessage('Reading file...')
     try {
       const body = new FormData()
       body.append('file', file)
@@ -18,9 +18,9 @@ export default function App() {
       if (!response.ok) throw new Error()
       const data = await response.json()
       setResume(data.text)
-      setMessage(data.text.trim() ? '' : 'No text found. Scanned PDFs will not work yet.')
+      setMessage(data.text.trim() ? '' : 'No text found. Scanned files will not work yet.')
     } catch {
-      setMessage('Could not read the PDF. Is the backend running?')
+      setMessage('Could not read the file. Is the backend running?')
     }
   }
 
@@ -46,7 +46,7 @@ export default function App() {
       <h1>AI-Powered Job Match & Skill-Gap Analyzer</h1>
 
       <label>Your resume</label>
-      <input type="file" accept=".pdf" onChange={uploadResume} />
+      <input type="file" accept=".pdf,.docx" onChange={uploadResume} />
       <textarea value={resume} onChange={(e) => setResume(e.target.value)} />
 
       <label>Job description</label>
@@ -59,6 +59,7 @@ export default function App() {
       {result && (
         <section>
           <h2>Match score: {result.score}%</h2>
+          <progress value={result.score} max="100" aria-label="Match score" />
           <p><b>Matched:</b> {result.matched.join(', ') || 'None'}</p>
           <p><b>Missing:</b> {result.missing.join(', ') || 'None'}</p>
 

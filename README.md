@@ -3,19 +3,20 @@
 A web app that compares a resume with a job description and shows the match score, matched skills and missing skills.
 
 ## Features
-- Upload a PDF resume or paste its text
+- Upload a PDF or Word (.docx) resume, or paste its text
 - Match score
 - Matched and missing skills
+- Study links for missing skills
 
 ## Tech Stack
-React (Vite), FastAPI (Python), pypdf
+React (Vite), FastAPI (Python), pypdf, python-docx
 
 ## Run Locally
 
 Backend:
 
     cd backend
-    python -m pip install fastapi uvicorn pypdf python-multipart
+    python -m pip install fastapi uvicorn pypdf python-multipart python-docx
     python -m uvicorn app:app --reload
 
 Frontend (new terminal):

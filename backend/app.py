@@ -2,6 +2,7 @@ import re
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from docx import Document
 from pypdf import PdfReader
 
 # Each skill, with the different ways people write it
@@ -23,6 +24,22 @@ SKILLS = {
     "fastapi": ["fastapi"],
     "power bi": ["power bi", "powerbi"],
     "machine learning": ["machine learning", "ml"],
+    "typescript": ["typescript"],
+    "express.js": ["express.js", "expressjs"],
+    "django": ["django"],
+    "flask": ["flask"],
+    "spring boot": ["spring boot", "springboot"],
+    "php": ["php"],
+    "kotlin": ["kotlin"],
+    "linux": ["linux"],
+    "aws": ["aws", "amazon web services"],
+    "azure": ["azure"],
+    "kubernetes": ["kubernetes"],
+    "pandas": ["pandas"],
+    "numpy": ["numpy"],
+    "tensorflow": ["tensorflow"],
+    "tableau": ["tableau"],
+    "figma": ["figma"],
 }
 
 # Where to start learning each skill
@@ -44,6 +61,22 @@ STUDY_LINKS = {
     "fastapi": "https://fastapi.tiangolo.com/tutorial/",
     "power bi": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi",
     "machine learning": "https://developers.google.com/machine-learning/crash-course",
+    "typescript": "https://www.typescriptlang.org/docs/",
+    "express.js": "https://expressjs.com/en/starter/installing.html",
+    "django": "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
+    "flask": "https://flask.palletsprojects.com/en/stable/tutorial/",
+    "spring boot": "https://spring.io/guides/gs/spring-boot",
+    "php": "https://www.php.net/manual/en/getting-started.php",
+    "kotlin": "https://kotlinlang.org/docs/getting-started.html",
+    "linux": "https://ubuntu.com/tutorials/command-line-for-beginners",
+    "aws": "https://aws.amazon.com/getting-started/",
+    "azure": "https://learn.microsoft.com/en-us/training/azure/",
+    "kubernetes": "https://kubernetes.io/docs/tutorials/",
+    "pandas": "https://pandas.pydata.org/docs/getting_started/index.html",
+    "numpy": "https://numpy.org/learn/",
+    "tensorflow": "https://www.tensorflow.org/tutorials",
+    "tableau": "https://www.tableau.com/learn/training",
+    "figma": "https://help.figma.com/",
 }
 
 app = FastAPI()
@@ -67,6 +100,9 @@ def skill_pattern(name):
     if name == "js":
         # do not count the "js" inside "node.js"
         return r"(?<!\w)(?<!\w\.)js(?!\w)"
+    if name == "excel":
+        # "excel at" and "excel in" are the verb, not the Microsoft tool
+        return r"(?<!\w)excel(?!\w)(?![ \t]+(?:at|in)\b)"
     # match whole words only, so "git" is not found inside "digital"
     return r"(?<!\w)" + re.escape(name) + r"(?!\w)"
 
@@ -89,11 +125,24 @@ def analyze(data: AnalyzeRequest):
     links = {skill: STUDY_LINKS[skill] for skill in missing}
     return {"score": score, "matched": sorted(matched), "missing": sorted(missing), "links": links}
 
+def read_pdf(file):
+    reader = PdfReader(file)
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+def read_docx(file):
+    document = Document(file)
+    lines = [p.text for p in document.paragraphs]
+    # many resumes keep skills inside tables
+    for table in document.tables:
+        for row in table.rows:
+            lines += [cell.text for cell in row.cells]
+    return "\n".join(lines)
+
 @app.post("/extract")
 def extract(file: UploadFile):
+    name = (file.filename or "").lower()
     try:
-        reader = PdfReader(file.file)
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        text = read_docx(file.file) if name.endswith(".docx") else read_pdf(file.file)
     except Exception:
-        raise HTTPException(400, "Could not read this PDF")
+        raise HTTPException(400, "Could not read this file")
     return {"text": text}
