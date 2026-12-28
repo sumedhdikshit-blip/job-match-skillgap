@@ -5,4 +5,19 @@ input[type=text] { width: 100%; padding: 10px; box-sizing: border-box; }
 textarea { width: 100%; height: 140px; padding: 10px; box-sizing: border-box; }
 button { margin-top: 16px; padding: 10px 28px; background: #4f46e5; color: white; border: 0; border-radius: 8px; cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
+button.plain { background: #e8e8f5; color: #222; }
+nav { display: flex; gap: 8px; }
 progress { width: 100%; height: 16px; accent-color: #4f46e5; }
+.tagline, .hint { color: #666; font-size: 0.9em; }
+.scores { display: flex; gap: 16px; margin-top: 16px; }
+.score { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+.score b { display: block; font-size: 2em; }
+.skill { margin: 8px 0; padding: 10px 12px; border-left: 5px solid; border-radius: 6px; background: #fafafa; }
+.skill.proven { border-color: #16a34a; }
+.skill.listed { border-color: #d97706; }
+.skill.missing { border-color: #dc2626; }
+.tag { margin-left: 8px; font-size: 0.85em; color: #555; }
+.choice { display: inline-block; margin: 0 16px 0 0; font-weight: 400; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+summary { cursor: pointer; margin: 6px 0; }

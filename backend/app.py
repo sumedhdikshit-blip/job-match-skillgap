@@ -4,7 +4,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from docx import Document
 from pypdf import PdfReader
 
@@ -227,6 +227,45 @@ def analyze(data: AnalyzeRequest):
     score = round(len(matched) / len(job_skills) * 100) if job_skills else 0
     links = {skill: STUDY_LINKS[skill] for skill in missing}
     return {"score": score, "matched": sorted(matched), "missing": sorted(missing), "links": links}
+
+class Resume(BaseModel):
+    name: str
+    text: str
+
+class RankRequest(BaseModel):
+    job: str
+    resumes: list[Resume] = Field(max_length=10)
+
+def github_link(text):
+    # the first github.com/name written in a resume
+    found = re.search(r"github\.com/([A-Za-z0-9-]{1,39})", text, re.IGNORECASE)
+    return found.group(1) if found else None
+
+def rank_resume(resume, job_skills):
+    matched = find_skills(resume.text) & job_skills
+    percent = lambda count: round(count / len(job_skills) * 100)
+    row = {"name": resume.name, "claimed": percent(len(matched)), "proven": None,
+           "missing": sorted(job_skills - matched), "note": ""}
+    username = github_link(resume.text)
+    if not username:
+        row["note"] = "No GitHub link in resume"
+        return row
+    try:
+        proof = skills_in_repos(fetch_repos(username))
+        row["proven"] = percent(len(matched & set(proof)))
+    except HTTPException as error:
+        row["note"] = error.detail
+    return row
+
+@app.post("/rank")
+def rank(data: RankRequest):
+    job_skills = find_skills(data.job)
+    if not job_skills:
+        raise HTTPException(400, "No skills I know were found in the job description")
+    rows = [rank_resume(resume, job_skills) for resume in data.resumes]
+    # proven skills first, then claimed skills
+    rows.sort(key=lambda row: (-1 if row["proven"] is None else row["proven"], row["claimed"]), reverse=True)
+    return {"ranking": rows}
 
 def read_pdf(file):
     reader = PdfReader(file)
