@@ -7,6 +7,7 @@ A web app that compares a resume with a job description and shows the match scor
 - Match score
 - Matched and missing skills
 - Study links for missing skills
+- GitHub proof check: see which skills your public projects back up
 
 ## Tech Stack
 React (Vite), FastAPI (Python), pypdf, python-docx

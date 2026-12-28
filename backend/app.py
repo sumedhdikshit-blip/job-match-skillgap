@@ -1,4 +1,7 @@
+import json
 import re
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -114,6 +117,56 @@ def find_skills(text):
             if re.search(skill_pattern(name), text, re.MULTILINE):
                 found.add(skill)
     return found
+
+class GitHubRequest(BaseModel):
+    username: str
+
+# GitHub language names that differ from our skill names
+LANGUAGE_SKILLS = {"jupyter notebook": "python", "dockerfile": "docker"}
+
+def github_username(value):
+    # accepts "name" or "https://github.com/name"
+    value = re.sub(r"^(https?://)?(www\.)?github\.com/", "", value.strip(), flags=re.IGNORECASE)
+    value = value.strip("/")
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,39}", value):
+        raise HTTPException(400, "Enter a GitHub username or profile link")
+    return value
+
+def fetch_repos(username):
+    url = f"https://api.github.com/users/{username}/repos?per_page=100&type=owner&sort=pushed"
+    request = Request(url, headers={"User-Agent": "job-match-analyzer"})
+    try:
+        with urlopen(request, timeout=10) as response:
+            return json.load(response)
+    except HTTPError as error:
+        if error.code == 404:
+            raise HTTPException(404, "GitHub user not found")
+        if error.code in (403, 429):
+            raise HTTPException(429, "GitHub limit reached. Try again in an hour.")
+        raise HTTPException(502, "GitHub did not answer properly")
+    except URLError:
+        raise HTTPException(502, "Could not reach GitHub")
+
+def skills_in_repos(repos):
+    # skill -> names of the repositories that show it
+    proof = {}
+    for repo in repos:
+        if repo.get("fork"):
+            continue  # a copied project does not prove a skill
+        words = [repo["name"].replace("-", " ").replace("_", " "), repo.get("description") or ""]
+        words += repo.get("topics") or []
+        skills = find_skills("\n".join(words))
+        language = (repo.get("language") or "").lower()
+        language = LANGUAGE_SKILLS.get(language, language)
+        if language in SKILLS:
+            skills.add(language)
+        for skill in skills:
+            proof.setdefault(skill, []).append(repo["name"])
+    return proof
+
+@app.post("/github")
+def github(data: GitHubRequest):
+    return {"proof": skills_in_repos(fetch_repos(github_username(data.username)))}
 
 @app.post("/analyze")
 def analyze(data: AnalyzeRequest):

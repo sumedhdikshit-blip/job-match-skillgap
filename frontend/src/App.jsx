@@ -4,6 +4,9 @@ export default function App() {
   const [resume, setResume] = useState('')
   const [job, setJob] = useState('')
   const [result, setResult] = useState(null)
+  const [username, setUsername] = useState('')
+  const [proof, setProof] = useState(null)
+  const [proofMessage, setProofMessage] = useState('')
   const [message, setMessage] = useState('')
 
   async function uploadResume(e) {
@@ -24,8 +27,29 @@ export default function App() {
     }
   }
 
+  async function checkGitHub() {
+    if (!username.trim()) return
+    setProofMessage('Checking GitHub...')
+    try {
+      const response = await fetch('http://localhost:8000/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username }),
+      })
+      const data = await response.json()
+      if (!response.ok) return setProofMessage(data.detail)
+      setProof(data.proof)
+      setProofMessage('')
+    } catch {
+      setProofMessage('Could not reach the backend. Is FastAPI running?')
+    }
+  }
+
   async function analyze() {
     setResult(null)
+    setProof(null)
+    setProofMessage('')
+    checkGitHub()
     setMessage('Analyzing...')
     try {
       const response = await fetch('http://localhost:8000/analyze', {
@@ -52,6 +76,9 @@ export default function App() {
       <label>Job description</label>
       <textarea value={job} onChange={(e) => setJob(e.target.value)} />
 
+      <label>GitHub username or profile link (optional)</label>
+      <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} />
+
       <button onClick={analyze} disabled={!resume || !job}>Analyze</button>
 
       <p>{message}</p>
@@ -62,6 +89,23 @@ export default function App() {
           <progress value={result.score} max="100" aria-label="Match score" />
           <p><b>Matched:</b> {result.matched.join(', ') || 'None'}</p>
           <p><b>Missing:</b> {result.missing.join(', ') || 'None'}</p>
+
+          {proofMessage && <p>{proofMessage}</p>}
+          {proof && (
+            <>
+              <h3>GitHub proof</h3>
+              <ul>
+                {[...result.matched, ...result.missing].map((skill) => (
+                  <li key={skill}>
+                    {skill}:{' '}
+                    {proof[skill]
+                      ? `${result.matched.includes(skill) ? 'Proven' : 'On GitHub but not in your resume'} (${proof[skill].slice(0, 3).join(', ')})`
+                      : result.matched.includes(skill) ? 'Only listed in resume' : 'Missing'}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
           {result.missing.length > 0 && (
             <>
