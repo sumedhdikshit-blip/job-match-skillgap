@@ -7,6 +7,8 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from docx import Document
+
+from ai import meaning_match, meaning_score
 from pypdf import PdfReader
 
 # Each skill, with the different ways people write it
@@ -119,6 +121,29 @@ def find_skills(text):
             if re.search(skill_pattern(name), text, re.MULTILINE):
                 found.add(skill)
     return found
+
+@app.post("/meaning")
+def meaning(data: AnalyzeRequest):
+    try:
+        result = meaning_match(data.resume, data.job)
+    except Exception as error:
+        print("AI matching failed:", error)
+        raise HTTPException(503, "AI matching is not available. The other results still work.")
+    check_named_skills(result, find_skills(data.resume))
+    return result
+
+def check_named_skills(result, resume_skills):
+    # similar sentences are not enough when a named skill is absent
+    for match in result["matches"]:
+        named = find_skills(match["requirement"])
+        lacking = named - resume_skills
+        match["lacking"] = sorted(lacking)
+        if lacking == named and named:
+            match["level"], match["evidence"] = "none", ""
+        elif lacking and match["level"] == "strong":
+            match["level"] = "partial"
+    if result["matches"]:
+        result["score"] = meaning_score(result["matches"])
 
 class GitHubRequest(BaseModel):
     username: str

@@ -28,7 +28,7 @@ export default function Student() {
   async function analyze() {
     setReport(null)
     setBusy(true)
-    setMessage('Analyzing...')
+    setMessage('Analyzing... (the first AI run can take a few minutes)')
     try {
       const result = await post('/analyze', { resume, job })
       const notes = []
@@ -42,8 +42,16 @@ export default function Student() {
           return null
         }
       }
-      const [github, leet] = await Promise.all([check('/github', username), check('/leetcode', leetName)])
-      setReport({ result, proof: github && github.proof, leet, notes, id: Date.now() })
+      const askAI = async () => {
+        try {
+          return await post('/meaning', { resume, job })
+        } catch (error) {
+          notes.push(error.message)
+          return null
+        }
+      }
+      const [github, leet, ai] = await Promise.all([check('/github', username), check('/leetcode', leetName), askAI()])
+      setReport({ result, proof: github && github.proof, leet, ai, notes, id: Date.now() })
       setMessage('')
     } catch (error) {
       setMessage(error.message)

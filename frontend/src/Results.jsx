@@ -11,7 +11,7 @@ function Score({ title, value }) {
   )
 }
 
-export default function Results({ result, proof, leet, notes }) {
+export default function Results({ result, proof, leet, ai, notes }) {
   const [learned, setLearned] = useState([])
   const { matched, missing, links } = result
   const all = [...matched, ...missing]
@@ -32,7 +32,9 @@ export default function Results({ result, proof, leet, notes }) {
     setLearned(learned.includes(skill) ? learned.filter((s) => s !== skill) : [...learned, skill])
   }
 
-  if (all.length === 0) {
+  const hasAI = Boolean(ai && ai.score !== null)
+
+  if (all.length === 0 && !hasAI) {
     return <p>No skills I know were found in the job description.</p>
   }
 
@@ -42,8 +44,9 @@ export default function Results({ result, proof, leet, notes }) {
       <button className="noprint" onClick={() => window.print()}>Download report (PDF)</button>
       <p className="hint noprint">In the window that opens, choose "Save as PDF".</p>
       <div className="scores">
-        <Score title="Claimed score" value={result.score} />
-        {checked && <Score title="Proven score" value={percent(proven.length)} />}
+        {all.length > 0 && <Score title="Claimed score" value={result.score} />}
+        {all.length > 0 && checked && <Score title="Proven score" value={percent(proven.length)} />}
+        {hasAI && <Score title="AI meaning score" value={ai.score} />}
       </div>
       {!checked && <p className="hint">Add a GitHub or LeetCode username to see your proven score.</p>}
       {notes.map((note) => <p key={note} className="hint">{note}</p>)}
@@ -53,7 +56,21 @@ export default function Results({ result, proof, leet, notes }) {
         </p>
       )}
 
-      <h3>Skills the job asks for</h3>
+      {hasAI && (
+        <>
+          <h3>AI meaning match</h3>
+          <p className="hint">An AI model compares sentences by meaning, so different words can still match. It can be wrong.</p>
+          {ai.matches.map((match, index) => (
+            <div key={index} className={`skill ${{ strong: 'proven', partial: 'listed', none: 'missing' }[match.level]}`}>
+              <b>{match.requirement}</b> <span className="tag">{{ strong: 'Strong', partial: 'Partial', none: 'Not found' }[match.level]}</span>
+              {match.evidence && <div>Closest resume line: {match.evidence}</div>}
+              {match.lacking.length > 0 && <div>Not in resume: {match.lacking.join(', ')}</div>}
+            </div>
+          ))}
+        </>
+      )}
+
+      {all.length > 0 && <h3>Skills the job asks for</h3>}
       {all.map((skill) => {
         const found = evidence(skill)
         const has = matched.includes(skill)
