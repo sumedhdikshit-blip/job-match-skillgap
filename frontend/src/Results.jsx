@@ -11,7 +11,10 @@ function Score({ title, value }) {
   )
 }
 
-export default function Results({ result, proof, leet, ai, notes }) {
+const LEVELS = ['weak', 'moderate', 'strong']
+const solvedLevel = (count) => (count >= 20 ? 'strong' : count >= 5 ? 'moderate' : 'weak')
+
+export default function Results({ result, proof, levels, files, leet, ai, notes }) {
   const [learned, setLearned] = useState([])
   const { matched, missing, links } = result
   const all = [...matched, ...missing]
@@ -24,8 +27,17 @@ export default function Results({ result, proof, leet, ai, notes }) {
     if (leet && leet.languages[skill]) found.push(`LeetCode: ${leet.languages[skill]} solved`)
     return found
   }
+  // the better of the GitHub level and the LeetCode level
+  const level = (skill) => {
+    const seen = []
+    if (levels && levels[skill]) seen.push(levels[skill])
+    if (leet && leet.languages[skill]) seen.push(solvedLevel(leet.languages[skill]))
+    return LEVELS[Math.max(...seen.map((name) => LEVELS.indexOf(name)))]
+  }
   const proven = matched.filter((skill) => evidence(skill).length > 0)
   const unproven = matched.filter((skill) => evidence(skill).length === 0)
+  const hidden = missing.filter((skill) => evidence(skill).length > 0)
+  const optional = result.optional || []
   const idea = projectIdea(missing)
 
   function toggle(skill) {
@@ -45,6 +57,7 @@ export default function Results({ result, proof, leet, ai, notes }) {
       <p className="hint noprint">In the window that opens, choose "Save as PDF".</p>
       <div className="scores">
         {all.length > 0 && <Score title="Claimed score" value={result.score} />}
+        {result.must_score !== null && <Score title="Must-have score" value={result.must_score} />}
         {all.length > 0 && checked && <Score title="Proven score" value={percent(proven.length)} />}
         {hasAI && <Score title="AI meaning score" value={ai.score} />}
       </div>
@@ -54,6 +67,12 @@ export default function Results({ result, proof, leet, ai, notes }) {
         <p className="hint">
           LeetCode solved: {leet.solved.all} (Easy {leet.solved.easy}, Medium {leet.solved.medium}, Hard {leet.solved.hard})
         </p>
+      )}
+
+      {hidden.length > 0 && (
+        <div className="tip">
+          <b>Add these to your resume:</b> {hidden.join(', ')}. Your GitHub or LeetCode shows them, but your resume does not.
+        </div>
       )}
 
       {hasAI && (
@@ -78,11 +97,21 @@ export default function Results({ result, proof, leet, ai, notes }) {
         return (
           <div key={skill} className={`skill ${!has ? 'missing' : found.length ? 'proven' : 'listed'}`}>
             <b>{skill}</b> <span className="tag">{status}</span>
+            {optional.includes(skill) && <span className="tag">(good to have)</span>}
+            {found.length > 0 && <span className={`badge ${level(skill)}`}>{level(skill)} proof</span>}
             {found.length > 0 && <div>{has ? '' : 'Found, but not in your resume. '}{found.join(' | ')}</div>}
+            {files && files[skill] && <div className="hint">Seen in: {files[skill].slice(0, 3).join(', ')}</div>}
             {!has && <div><a href={links[skill]} target="_blank" rel="noreferrer">Start learning</a></div>}
           </div>
         )
       })}
+
+      {checked && all.length > 0 && (
+        <p className="hint">
+          Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project
+          (or 5+ problems), weak = only mentioned.
+        </p>
+      )}
 
       {missing.length > 0 && (
         <div className="noprint">

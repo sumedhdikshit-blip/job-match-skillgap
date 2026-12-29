@@ -57,13 +57,14 @@ export default function Recruiter() {
         <>
           <table>
             <thead>
-              <tr><th>#</th><th>Resume</th><th>Proven</th><th>Claimed</th><th>Missing</th></tr>
+              <tr><th>#</th><th>Resume</th>{ranking.some((row) => row.must !== null) && <th>Must-have</th>}<th>Proven</th><th>Claimed</th><th>Missing</th></tr>
             </thead>
             <tbody>
               {ranking.map((row, index) => (
                 <tr key={index}>
                   <td>{index + 1}</td>
                   <td>{row.name}{row.note && <div className="hint">{row.note}</div>}</td>
+                  {row.must !== null && <td>{row.must}%</td>}
                   <td>{row.proven === null ? 'Not checked' : `${row.proven}%`}</td>
                   <td>{row.claimed}%</td>
                   <td>{row.missing.join(', ') || 'None'}</td>

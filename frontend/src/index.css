@@ -9,14 +9,19 @@ button.plain { background: #e8e8f5; color: #222; }
 nav { display: flex; gap: 8px; }
 progress { width: 100%; height: 16px; accent-color: #4f46e5; }
 .tagline, .hint { color: #666; font-size: 0.9em; }
-.scores { display: flex; gap: 16px; margin-top: 16px; }
-.score { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+.scores { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.score { flex: 1; min-width: 130px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
 .score b { display: block; font-size: 2em; }
 .skill { margin: 8px 0; padding: 10px 12px; border-left: 5px solid; border-radius: 6px; background: #fafafa; }
 .skill.proven { border-color: #16a34a; }
 .skill.listed { border-color: #d97706; }
 .skill.missing { border-color: #dc2626; }
 .tag { margin-left: 8px; font-size: 0.85em; color: #555; }
+.badge { float: right; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; }
+.badge.strong { background: #dcfce7; color: #166534; }
+.badge.moderate { background: #fef3c7; color: #92400e; }
+.badge.weak { background: #eee; color: #555; }
+.tip { margin-top: 16px; padding: 12px; background: #eef2ff; border-radius: 8px; }
 .choice { display: inline-block; margin: 0 16px 0 0; font-weight: 400; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }

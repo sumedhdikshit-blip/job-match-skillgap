@@ -51,7 +51,7 @@ export default function Student() {
         }
       }
       const [github, leet, ai] = await Promise.all([check('/github', username), check('/leetcode', leetName), askAI()])
-      setReport({ result, proof: github && github.proof, leet, ai, notes, id: Date.now() })
+      setReport({ result, ...(github || {}), leet, ai, notes, id: Date.now() })
       setMessage('')
     } catch (error) {
       setMessage(error.message)

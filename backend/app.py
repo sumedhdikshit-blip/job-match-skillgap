@@ -1,7 +1,9 @@
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,6 +11,8 @@ from pydantic import BaseModel, Field
 from docx import Document
 
 from ai import meaning_match, meaning_score
+from evidence import read_dependencies
+from jobtext import split_job, without_headings
 from pypdf import PdfReader
 
 # Each skill, with the different ways people write it
@@ -125,7 +129,7 @@ def find_skills(text):
 @app.post("/meaning")
 def meaning(data: AnalyzeRequest):
     try:
-        result = meaning_match(data.resume, data.job)
+        result = meaning_match(data.resume, without_headings(data.job))
     except Exception as error:
         print("AI matching failed:", error)
         raise HTTPException(503, "AI matching is not available. The other results still work.")
@@ -174,26 +178,43 @@ def fetch_repos(username):
     except URLError:
         raise HTTPException(502, "Could not reach GitHub")
 
-def skills_in_repos(repos):
-    # skill -> names of the repositories that show it
-    proof = {}
+def build_proof(repos, dependencies=None):
+    # proof: skill -> repositories that show it
+    # levels: strong (code in 2+ repos), moderate (code in 1), weak (only mentioned)
+    dependencies = dependencies or {}
+    proof, coded, files = {}, {}, {}
     for repo in repos:
         if repo.get("fork"):
             continue  # a copied project does not prove a skill
-        words = [repo["name"].replace("-", " ").replace("_", " "), repo.get("description") or ""]
+        name = repo["name"]
+        words = [name.replace("-", " ").replace("_", " "), repo.get("description") or ""]
         words += repo.get("topics") or []
-        skills = find_skills("\n".join(words))
+        mentioned = find_skills("\n".join(words))
+        in_code = {"git"}  # pushing a repository is itself use of git
         language = (repo.get("language") or "").lower()
         language = LANGUAGE_SKILLS.get(language, language)
         if language in SKILLS:
-            skills.add(language)
-        for skill in skills:
-            proof.setdefault(skill, []).append(repo["name"])
-    return proof
+            in_code.add(language)
+        for skill, paths in dependencies.get(name, {}).items():
+            in_code.add(skill)
+            files.setdefault(skill, []).extend(f"{name}/{path}" for path in paths)
+        for skill in mentioned | in_code:
+            proof.setdefault(skill, []).append(name)
+        for skill in in_code:
+            coded[skill] = coded.get(skill, 0) + 1
+    levels = {}
+    for skill in proof:
+        count = coded.get(skill, 0)
+        levels[skill] = "strong" if count >= 2 else "moderate" if count == 1 else "weak"
+    return {"proof": proof, "levels": levels, "files": files}
+
+def check_github(username):
+    repos = fetch_repos(username)
+    return build_proof(repos, read_dependencies(username, repos))
 
 @app.post("/github")
 def github(data: GitHubRequest):
-    return {"proof": skills_in_repos(fetch_repos(github_username(data.username)))}
+    return check_github(github_username(data.username))
 
 class LeetCodeRequest(BaseModel):
     username: str
@@ -245,6 +266,12 @@ def leetcode_summary(user):
 def leetcode(data: LeetCodeRequest):
     return leetcode_summary(fetch_leetcode(leetcode_username(data.username)))
 
+def job_priority(job):
+    # skills the job must have, and skills that are only good to have
+    must_text, optional_text = split_job(job)
+    must = find_skills(must_text)
+    return must, find_skills(optional_text) - must
+
 @app.post("/analyze")
 def analyze(data: AnalyzeRequest):
     resume_skills = find_skills(data.resume)
@@ -253,7 +280,10 @@ def analyze(data: AnalyzeRequest):
     missing = job_skills - resume_skills
     score = round(len(matched) / len(job_skills) * 100) if job_skills else 0
     links = {skill: STUDY_LINKS[skill] for skill in missing}
-    return {"score": score, "matched": sorted(matched), "missing": sorted(missing), "links": links}
+    must, optional = job_priority(data.job)
+    must_score = round(len(resume_skills & must) / len(must) * 100) if must and optional else None
+    return {"score": score, "matched": sorted(matched), "missing": sorted(missing), "links": links,
+            "optional": sorted(optional), "must_score": must_score}
 
 class Resume(BaseModel):
     name: str
@@ -268,17 +298,18 @@ def github_link(text):
     found = re.search(r"github\.com/([A-Za-z0-9-]{1,39})", text, re.IGNORECASE)
     return found.group(1) if found else None
 
-def rank_resume(resume, job_skills):
+def rank_resume(resume, job_skills, must=frozenset()):
     matched = find_skills(resume.text) & job_skills
     percent = lambda count: round(count / len(job_skills) * 100)
     row = {"name": resume.name, "claimed": percent(len(matched)), "proven": None,
-           "missing": sorted(job_skills - matched), "note": ""}
+           "missing": sorted(job_skills - matched), "note": "",
+           "must": round(len(matched & must) / len(must) * 100) if must else None}
     username = github_link(resume.text)
     if not username:
         row["note"] = "No GitHub link in resume"
         return row
     try:
-        proof = skills_in_repos(fetch_repos(username))
+        proof = check_github(username)["proof"]
         row["proven"] = percent(len(matched & set(proof)))
     except HTTPException as error:
         row["note"] = error.detail
@@ -289,9 +320,10 @@ def rank(data: RankRequest):
     job_skills = find_skills(data.job)
     if not job_skills:
         raise HTTPException(400, "No skills I know were found in the job description")
-    rows = [rank_resume(resume, job_skills) for resume in data.resumes]
-    # proven skills first, then claimed skills
-    rows.sort(key=lambda row: (-1 if row["proven"] is None else row["proven"], row["claimed"]), reverse=True)
+    must, optional = job_priority(data.job)
+    rows = [rank_resume(resume, job_skills, must if optional else set()) for resume in data.resumes]
+    # must-have skills first (if the job separates them), then proven, then claimed
+    rows.sort(key=lambda row: (row["must"] or 0, -1 if row["proven"] is None else row["proven"], row["claimed"]), reverse=True)
     return {"ranking": rows}
 
 def read_pdf(file):

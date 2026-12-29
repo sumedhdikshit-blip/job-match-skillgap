@@ -11,7 +11,13 @@ A web app that compares a resume with a job description and shows the match scor
 | Proven | Claimed job skills also seen on GitHub or LeetCode ÷ total job skills |
 | AI meaning | Strong match = 1, partial = 0.5, none = 0, divided by the number of job requirements |
 
-The GitHub check reads public repository names, descriptions, topics and main language. Forks are ignored, and the code itself is not read.
+The GitHub check reads public repository names, descriptions, topics, main language and dependency files (`requirements.txt`, `package.json`, `pom.xml`, `Dockerfile`) of the 10 most recently updated projects. Forks are ignored.
+
+| Proof level | Meaning |
+|---|---|
+| Strong | In the code of 2 or more projects, or 20+ LeetCode problems |
+| Moderate | In 1 project, or 5+ LeetCode problems |
+| Weak | Only mentioned in a name, description or topic |
 
 ## Features
 - Upload a PDF or Word (.docx) resume, or paste its text
@@ -22,6 +28,9 @@ The GitHub check reads public repository names, descriptions, topics and main la
 - GitHub proof check: see which skills your public projects back up
 - LeetCode check: problems solved, overall and in the job's languages
 - Claimed score and proven score
+- Proof level for every skill, with the files where it was seen
+- Skills found on GitHub but missing from the resume
+- Must-have score when a job lists "good to have" skills
 - What-if score for skills you plan to learn
 - A mini project suggestion for missing skills
 - Interview questions for skills that are not proven yet
@@ -66,7 +75,7 @@ Frontend on Vercel:
 ## Next Steps
 - Recognise more skills
 - Verify that the GitHub account belongs to the user
-- Read project files such as `requirements.txt` and `package.json` for stronger proof
+- Read the source code itself for stronger proof
 - Host it online
 
 ## Status
