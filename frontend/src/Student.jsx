@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FileDrop, readFiles } from './components/ui.jsx'
 import { checkGitHub } from './lib/github.js'
-import { checkLeetCode } from './lib/leetcode.js'
+import { checkLeetCode, leetcodeAvailable, wakeServer } from './lib/leetcode.js'
 import { meaningMatch } from './lib/meaning.js'
 import { analyze } from './lib/skills.js'
 import { SAMPLE } from './sample.js'
@@ -19,6 +19,8 @@ export default function Student() {
   const [message, setMessage] = useState('')
   const latest = useRef(0)
   const ready = [resume.trim(), job.trim(), true]
+
+  useEffect(wakeServer, [])
 
   async function upload(files) {
     setMessage('Reading file…')
@@ -87,7 +89,7 @@ export default function Student() {
         {step === 2 && (
           <>
             <label>GitHub username or profile link (optional)<input type="text" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
-            <label>LeetCode username or profile link (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} /></label>
+            {leetcodeAvailable && <label>LeetCode username or profile link (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} /></label>}
           </>
         )}
 

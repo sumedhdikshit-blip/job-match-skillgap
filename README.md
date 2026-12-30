@@ -32,7 +32,7 @@ The GitHub check reads public repository names, descriptions, topics, main langu
 |---|---|
 | Strong | In the code of 2 or more projects with 5+ of your commits, or 20+ LeetCode problems |
 | Moderate | In 1 project, or 5+ LeetCode problems |
-| Weak | Only mentioned in a name, description or topic, or no commit in that code is linked to you |
+| Weak | Only mentioned in a name, description or topic, or no commit in that code is linked to you. Does not count as proven |
 
 ## Where Things Run
 | Work | Where | What is sent out |
@@ -64,17 +64,42 @@ LeetCode server (optional, new terminal):
     python -m uvicorn app:app --reload
 
 ## Put It Online
-Frontend on Vercel (or any static host):
-- Root Directory: `frontend`
-- Environment variable: `VITE_API_URL` = your Render address
+Both services have free plans. Do the server first, because the website needs its address.
 
-LeetCode server on Render (Web Service):
-- Root Directory: `backend`
-- Build Command: `pip install -r requirements.txt`
-- Start Command: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-- Environment variables: `PYTHON_VERSION` = `3.12.10`, `ALLOWED_ORIGINS` = your Vercel address
+**1. LeetCode server on Render** (optional: without it the site works and only hides the LeetCode box)
+1. Sign in at render.com with GitHub, choose New > Blueprint and pick this repository. It reads `render.yaml`.
+2. It asks for `ALLOWED_ORIGINS`. Type any address for now, for example `https://example.com`.
+3. Copy the server address, such as `https://job-match-leetcode.onrender.com`.
+
+**2. Website on Vercel**
+1. Sign in at vercel.com with GitHub and import this repository.
+2. Set Root Directory to `frontend`.
+3. Add the environment variable `VITE_API_URL` with the server address.
+4. Deploy and copy the website address.
+
+**3. Connect them**
+In Render, set `ALLOWED_ORIGINS` to the website address (no `/` at the end) and redeploy.
+
+**4. Check the live site**
+- `<server address>/health` shows `{"ok":true}`
+- "Try a sample" shows all the scores, including AI meaning
+- A GitHub and a LeetCode username give a proven score
+- A PDF resume uploads, and Download PDF works
+- The AI coach answers with your own key
+
+Notes:
+- Render's free server sleeps when unused, so the first LeetCode check can take about a minute.
+- `frontend/vercel.json` lists the only places the page may talk to. If the server is not on `onrender.com`, or you add an AI provider, add its address there.
+
+## Tests
+    cd frontend
+    npm test
 
 ## Limitations
+
+- The app cannot check that a GitHub or LeetCode profile belongs to the person
+- Copied code pushed as your own repository, or changed commit dates, can still pass
+- Scores count words, so keyword stuffing and "I do not know Python" still count as claimed
 - Only 33 skills are recognised
 - The AI match and the AI coach can be wrong
 - The first AI run downloads the model, so it is slower

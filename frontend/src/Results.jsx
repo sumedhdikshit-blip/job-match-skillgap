@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Coach from './components/Coach.jsx'
 import { Ring } from './components/ui.jsx'
+import { inCode } from './lib/github.js'
 import { percent } from './lib/skills.js'
 import { QUESTIONS, projectIdea } from './skillData.js'
 
@@ -20,14 +21,14 @@ export default function Results({ data, result, github, leet, ai, notes, pending
   const checking = pending.github || pending.leet
   const evidence = (skill) => {
     const found = []
-    if (github?.proof[skill]) found.push(`GitHub: ${github.proof[skill].slice(0, 3).join(', ')}`)
+    if (inCode(github, skill)) found.push(`GitHub: ${github.proof[skill].slice(0, 3).join(', ')}`)
     if (leet?.languages[skill]) found.push(`LeetCode: ${leet.languages[skill]} solved`)
     return found
   }
   // the better of the GitHub level and the LeetCode level
   const level = (skill) => {
     const seen = []
-    if (github?.levels[skill]) seen.push(github.levels[skill])
+    if (inCode(github, skill)) seen.push(github.levels[skill])
     if (leet?.languages[skill]) seen.push(solvedLevel(leet.languages[skill]))
     return LEVELS[Math.max(...seen.map((name) => LEVELS.indexOf(name)))]
   }
@@ -130,6 +131,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
           const found = evidence(skill)
           const has = matched.includes(skill)
           const status = !has ? 'Missing' : found.length ? 'Proven' : checked ? 'Only listed' : 'In resume'
+          const claimedOnly = github?.proof[skill] && !inCode(github, skill)
           return (
             // filtered-out skills stay in the page so the PDF report always has all of them
             <div key={skill} className={`skill ${!has ? 'missing' : found.length ? 'proven' : 'listed'}${inFilter(skill) ? '' : ' filtered'}`}>
@@ -137,13 +139,14 @@ export default function Results({ data, result, github, leet, ai, notes, pending
               <b>{skill}</b> <span className="tag">{status}</span>
               {optional.includes(skill) && <span className="tag">(good to have)</span>}
               {found.length > 0 && <div>{has ? '' : 'Found, but not in your resume. '}{found.join(' | ')}</div>}
+              {claimedOnly && <div className="hint">Only mentioned on GitHub ({github.proof[skill].slice(0, 3).join(', ')}), with no code of yours, so it is not proof.</div>}
               {github && written(skill) && <div className="hint">{written(skill)}</div>}
               {github?.files[skill] && <div className="hint">Seen in: {github.files[skill].slice(0, 3).join(', ')}</div>}
               {!has && <div><a href={links[skill]} target="_blank" rel="noreferrer">Start learning →</a></div>}
             </div>
           )
         })}
-        {checked && <p className="hint">Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project (or 5+ problems), weak = only mentioned. Strong also needs 5 or more of your own commits, and code without a commit linked to you counts as weak.</p>}
+        {checked && <p className="hint">Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project (or 5+ problems), A name or topic alone, or code without a commit linked to you, is not proof. Strong also needs 5 or more of your own commits. The app cannot check that a profile belongs to you.</p>}
         {github?.unchecked > 0 && <p className="hint">Commits could not be checked for {github.unchecked} repositories (GitHub's hourly limit or a slow reply).</p>}
       </div>
 

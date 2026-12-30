@@ -18,6 +18,7 @@ h1 { margin: 8px 0 0; padding: 0 40px; font-size: clamp(1.5rem, 5vw, 2.2rem); li
 h1 span { background: linear-gradient(90deg, var(--brand), var(--brand2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tagline, .hint, footer { color: var(--soft); font-size: 0.9rem; }
 footer { text-align: center; margin-top: 24px; }
+footer ul { text-align: left; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin-top: 18px; box-shadow: 0 8px 24px rgb(20 20 60 / 0.06); animation: rise 0.35s ease; }
 label { display: block; margin: 14px 0; font-weight: 600; }
 input[type=text], input[type=password], textarea, select {
@@ -72,7 +73,7 @@ button.plain { background: var(--tint); color: var(--text); }
 .tip, .box { padding: 14px; background: var(--tint); border-radius: 12px; }
 .note { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.chip { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 500; font-size: 0.9rem; }
+.chip { max-width: 100%; overflow-wrap: anywhere; padding: 5px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 500; font-size: 0.9rem; }
 .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .bubble { margin: 12px 0; padding: 4px 16px; border-radius: 14px; background: var(--bg); overflow-wrap: anywhere; animation: rise 0.3s ease; }
 .bubble.user { padding: 10px 16px; margin-left: 15%; background: var(--tint); white-space: pre-wrap; }
@@ -83,6 +84,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
 .typing { color: var(--soft); animation: pulse 1.2s infinite; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
+td:nth-child(2) { overflow-wrap: anywhere; min-width: 140px; }
 th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .rank { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--tint); font-weight: 700; }
 summary { cursor: pointer; margin: 6px 0; }

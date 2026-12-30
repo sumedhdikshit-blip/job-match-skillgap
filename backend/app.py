@@ -3,16 +3,29 @@
 import json
 import os
 import re
+import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request as Incoming
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 # the skills we count in LeetCode's language list
 SKILLS = {"c", "c++", "java", "python", "javascript", "typescript", "php", "kotlin", "sql", "pandas"}
 
-app = FastAPI()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+# a username is tiny, so anything bigger is refused before it is read
+MAX_BODY = 2000
+
+@app.middleware("http")
+async def small_requests(request, call_next):
+    if request.method == "POST":
+        length = request.headers.get("content-length", "")
+        if not length.isdigit() or int(length) > MAX_BODY:
+            return JSONResponse({"detail": "Request too large"}, status_code=413)
+    return await call_next(request)
 
 # Which web pages may talk to this server (set ALLOWED_ORIGINS when online)
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173")
@@ -24,7 +37,26 @@ app.add_middleware(
 )
 
 class LeetCodeRequest(BaseModel):
-    username: str
+    username: str = Field(max_length=200)
+
+# Kept in memory: enough for one small server, and empty again after a restart
+CACHE_SECONDS = 600
+LIMIT_PER_MINUTE = 15
+# the visitor address can be faked, so there is also one limit for everybody together
+TOTAL_PER_MINUTE = 60
+MAX_ENTRIES = 1000
+answers = {}  # username -> (time, summary)
+visits = {}  # visitor address -> times of recent requests
+lookups = []  # times of recent requests to LeetCode
+
+def allow(address, now):
+    recent = [seen for seen in visits.get(address, []) if now - seen < 60]
+    if len(recent) >= LIMIT_PER_MINUTE:
+        return False
+    if len(visits) >= MAX_ENTRIES:
+        visits.clear()
+    visits[address] = recent + [now]
+    return True
 
 # LeetCode language names that differ from our skill names
 LEETCODE_SKILLS = {"python3": "python", "mysql": "sql", "ms sql server": "sql", "oracle": "sql", "postgresql": "sql"}
@@ -38,7 +70,8 @@ LEETCODE_QUERY = """query($username: String!) {
 
 def leetcode_username(value):
     # accepts "name" or "https://leetcode.com/u/name/"
-    value = re.sub(r"^(https?://)?(www\.)?leetcode\.com/(u/)?", "", value.strip(), flags=re.IGNORECASE)
+    value = re.sub(r"[?#].*$", "", value.strip()).lstrip("@")
+    value = re.sub(r"^(https?://)?(www\.)?leetcode\.com/(u/)?", "", value, flags=re.IGNORECASE)
     value = value.strip("/")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", value):
         raise HTTPException(400, "Enter a LeetCode username or profile link")
@@ -69,6 +102,25 @@ def leetcode_summary(user):
     solved = {row["difficulty"].lower(): row["count"] for row in user["submitStatsGlobal"]["acSubmissionNum"]}
     return {"solved": solved, "languages": languages}
 
-@app.post("/leetcode")
-def leetcode(data: LeetCodeRequest):
-    return leetcode_summary(fetch_leetcode(leetcode_username(data.username)))
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+@app.post("/api/v1/leetcode")
+def leetcode(data: LeetCodeRequest, request: Incoming):
+    now = time.time()
+    if not allow(request.client.host if request.client else "", now):
+        raise HTTPException(429, "Too many requests. Wait a minute and try again.")
+    username = leetcode_username(data.username)
+    saved = answers.get(username.lower())
+    if saved and now - saved[0] < CACHE_SECONDS:
+        return saved[1]
+    lookups[:] = [seen for seen in lookups if now - seen < 60]
+    if len(lookups) >= TOTAL_PER_MINUTE:
+        raise HTTPException(429, "The LeetCode check is busy. Wait a minute and try again.")
+    lookups.append(now)
+    summary = leetcode_summary(fetch_leetcode(username))
+    if len(answers) >= MAX_ENTRIES:
+        answers.clear()
+    answers[username.lower()] = (now, summary)
+    return summary

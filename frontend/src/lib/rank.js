@@ -1,5 +1,5 @@
 // Ranks resumes for a recruiter: must-have skills first, then proven, then claimed
-import { checkGitHub } from './github.js'
+import { checkGitHub, inCode, resumeGitHub } from './github.js'
 import { findSkills, jobPriority, percent } from './skills.js'
 
 export async function rankResumes(job, resumes) {
@@ -19,12 +19,12 @@ export async function rankResumes(job, resumes) {
       missing: wanted.filter((skill) => !have.has(skill)).sort(),
       note: '',
     }
-    const link = resume.text.match(/github\.com\/([A-Za-z0-9-]{1,39})/i)
-    if (!link) row.note = 'No GitHub link in resume'
-    else {
+    const { username, note } = resumeGitHub(resume.text)
+    row.note = note
+    if (username) {
       try {
-        const { proof } = await checkGitHub(link[1])
-        row.proven = percent(matched.filter((skill) => proof[skill]).length, wanted.length)
+        const github = await checkGitHub(username)
+        row.proven = percent(matched.filter((skill) => inCode(github, skill)).length, wanted.length)
       } catch (error) {
         row.note = error.message
       }

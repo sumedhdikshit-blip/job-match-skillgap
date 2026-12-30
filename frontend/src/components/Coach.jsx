@@ -92,7 +92,7 @@ export default function Coach({ data }) {
             <select value={model} onChange={(e) => { session.model = e.target.value; setModel(e.target.value) }}>
               {session.models.map((name) => <option key={name}>{name}</option>)}
             </select>
-            <button className="plain" onClick={() => { disconnect(); setModel(''); setChat([]); setTask(null) }}>Remove key</button>
+            <button className="plain" disabled={busy} onClick={() => { disconnect(); setModel(''); setChat([]); setTask(null) }}>Remove key</button>
           </div>
           <div className="chips">
             {TASKS.map((item) => (

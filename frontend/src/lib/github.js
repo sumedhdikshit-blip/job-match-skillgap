@@ -52,10 +52,30 @@ export function skillsInFile(path, text) {
 
 // accepts "name" or "https://github.com/name"
 export function githubUsername(value) {
-  const name = value.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/^\/+|\/+$/g, '')
+  const name = value.trim().replace(/[?#].*$/, '').replace(/^@/, '').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/^\/+|\/+$/g, '')
   if (!/^[A-Za-z0-9-]{1,39}$/.test(name)) throw new Error('Enter a GitHub username or profile link')
   return name
 }
+
+// words that are GitHub pages, not people
+const NOT_USERS = new Set(['features', 'orgs', 'topics', 'apps', 'marketplace', 'sponsors', 'about', 'pricing'])
+// the look-behind rejects look-alikes such as "fakegithub.com" or "other.site/github.com/name"
+const LINK = /(?<![\w./-])(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})(\/[\w-][\w.-]*)?/gi
+
+// whose GitHub a resume points to. A profile link beats a project link, because
+// a resume often links to other people's projects.
+export function resumeGitHub(text) {
+  const links = [...text.matchAll(LINK)].filter((link) => !NOT_USERS.has(link[1].toLowerCase()))
+  const profiles = links.filter((link) => !link[2])
+  const names = [...new Set((profiles.length ? profiles : links).map((link) => link[1].toLowerCase()))]
+  if (!names.length) return { username: null, note: 'No GitHub link in resume' }
+  if (names.length > 1) return { username: null, note: `Several GitHub names in resume (${names.join(', ')}). Check by hand.` }
+  const from = profiles.length ? '' : ', taken from a project link'
+  return { username: names[0], note: `GitHub: ${names[0]}${from}` }
+}
+
+// a name, topic or description is only a claim; proof needs code
+export const inCode = (github, skill) => Boolean(github?.levels[skill]) && github.levels[skill] !== 'weak'
 
 async function fetchRepos(username) {
   let response
@@ -152,22 +172,32 @@ export function buildProof(repos, dependencies = new Map(), commits = new Map())
   return { proof, levels, files }
 }
 
+// GitHub allows only 60 requests an hour, often shared by a whole college network,
+// so a profile that was just checked is not asked for again
+const recent = new Map()
+const KEEP = 10 * 60 * 1000
+
 // commits is off for recruiters: ten resumes would use up GitHub's hourly limit
 export async function checkGitHub(value, { commits = false } = {}) {
   const username = githubUsername(value)
+  const id = `${username.toLowerCase()} ${commits}`
+  const saved = recent.get(id)
+  if (saved && Date.now() - saved.time < KEEP) return saved.result
   const repos = await fetchRepos(username)
   const [dependencies, own] = await Promise.all([
     readDependencies(username, repos),
     commits ? readCommits(username, repos) : new Map(),
   ])
   const owned = repos.filter((repo) => !repo.fork)
-  return {
+  const result = {
     ...buildProof(repos, dependencies, own),
     username,
     repos: owned.map((repo) => repo.name),
     commits: Object.fromEntries(own),
     unchecked: commits ? Math.min(owned.length, MAX_REPOS) - own.size : 0,
   }
+  if (!result.unchecked) recent.set(id, { time: Date.now(), result })
+  return result
 }
 
 const CODE = /\.(py|jsx?|tsx?|java|cpp|c|cs|go|rs|kt|php|rb|swift|sql|dart)$/i

@@ -12,6 +12,14 @@ export default function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   }, [dark])
 
+  // a file dropped outside the box would otherwise open it and lose everything typed
+  useEffect(() => {
+    const stop = (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() }
+    window.addEventListener('dragover', stop)
+    window.addEventListener('drop', stop)
+    return () => { window.removeEventListener('dragover', stop); window.removeEventListener('drop', stop) }
+  }, [])
+
   return (
     <main>
       <header>
@@ -28,7 +36,19 @@ export default function App() {
       <div hidden={mode !== 'student'}><Student /></div>
       <div hidden={mode !== 'recruiter'}><Recruiter /></div>
 
-      <footer className="noprint">Your resume is read and analyzed in your browser.</footer>
+      <footer className="noprint">
+        Your resume is read and analyzed in your browser.
+        <details>
+          <summary>Privacy and fair use</summary>
+          <ul>
+            <li>Your resume file is never uploaded to us, and we do not store it.</li>
+            <li>A GitHub username is sent to GitHub. A LeetCode username goes through our small server to LeetCode.</li>
+            <li>The AI matching model is downloaded once from Hugging Face and jsDelivr, then runs on your device.</li>
+            <li>The AI coach is optional. It sends your resume, job text or chosen code file to the AI company you pick, using your key. Emails, phone numbers and links are removed first, but your name may remain. The key is not saved.</li>
+            <li>Scores count words and public projects. They can be wrong, so do not decide about anyone from a score alone.</li>
+          </ul>
+        </details>
+      </footer>
     </main>
   )
 }

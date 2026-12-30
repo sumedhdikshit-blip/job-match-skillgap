@@ -10,6 +10,7 @@ export default function Recruiter() {
   const [busy, setBusy] = useState(false)
 
   async function upload(files) {
+    if (busy) return // the ranking in progress is for the current files
     setRanking(null)
     setResumes([])
     if (files.length > 10) return setMessage('Choose 10 resumes or fewer.')
@@ -37,7 +38,7 @@ export default function Recruiter() {
   return (
     <>
       <div className="card">
-        <label>Job description<textarea value={job} onChange={(e) => { setJob(e.target.value); setRanking(null) }} /></label>
+        <label>Job description<textarea value={job} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} /></label>
         <FileDrop multiple onFiles={upload}>Add up to 10 resumes</FileDrop>
         {resumes.length > 0 && <div className="chips">{resumes.map((r, i) => <span key={i} className="chip">{r.name}</span>)}</div>}
         <p className="hint">Resumes are read in your browser and never uploaded. If one contains a GitHub link, that username is looked up on GitHub.</p>
@@ -64,7 +65,7 @@ export default function Recruiter() {
               ))}
             </tbody>
           </table>
-          <p className="hint">This only counts keywords and public projects. Read the resumes before deciding about anyone.</p>
+          <p className="hint">This only counts keywords and public projects. It cannot check that a GitHub profile belongs to the candidate, so ask them about their code and read the resume before deciding.</p>
         </div>
       )}
     </>
