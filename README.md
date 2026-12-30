@@ -11,7 +11,7 @@ The analysis runs **in the user's browser**, so the server has very little work 
 - Proof level for every skill, with the files where it was seen
 - Skills found on GitHub or LeetCode but missing from the resume
 - Study links, what-if score, mini project idea and interview questions
-- AI coach with your own Gemini key: better resume lines, a 4-week roadmap and a mock interview
+- AI coach with your own API key (Gemini, OpenAI, Claude, Groq or Grok): better resume lines, a 4-week roadmap and a mock interview
 - "Copy prompt" for people who prefer another AI
 - Recruiter tab: rank up to 10 resumes for one job
 - Download the result as a PDF report
@@ -39,12 +39,12 @@ The GitHub check reads public repository names, descriptions, topics, main langu
 | AI meaning match (all-MiniLM-L6-v2) | Browser | Nothing; the model and its runtime are downloaded once |
 | GitHub check | Browser to GitHub | The username |
 | LeetCode check | Small FastAPI server | The username |
-| AI coach (optional) | Browser to Google Gemini | Resume and job text, with the user's own key |
+| AI coach (optional) | Browser to the chosen AI company | Resume and job text, with the user's own key |
 
-The Gemini key is kept only in the page's memory and is gone after a refresh. Emails, phone numbers and links are removed from the resume before it is sent, but names may remain. On Gemini's free tier Google may use and review what is sent, and Gemini API users must be 18 or older.
+The API key is kept only in the page's memory and is gone after a refresh. Emails, phone numbers and links are removed from the resume before it is sent, but names may remain. On Gemini's free tier Google may use and review what is sent, and Gemini API users must be 18 or older.
 
 ## Tech Stack
-React (Vite), Transformers.js, pdf.js, Mammoth, FastAPI (only for LeetCode), Gemini API (optional)
+React (Vite), Transformers.js, pdf.js, Mammoth, FastAPI (only for LeetCode), Gemini, OpenAI, Claude, Groq and xAI APIs (optional)
 
 ## Run Locally
 You need Node.js, and Python 3.12 for the LeetCode check. Then open http://localhost:5173.
