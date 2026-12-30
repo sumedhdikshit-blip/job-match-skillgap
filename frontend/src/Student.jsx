@@ -45,7 +45,7 @@ export default function Student() {
           pending: { ...old.pending, [name]: false },
         })),
       )
-    if (useGitHub) follow('github', checkGitHub(username))
+    if (useGitHub) follow('github', checkGitHub(username, { commits: true }))
     if (useLeet) follow('leet', checkLeetCode(leetName))
     follow('ai', meaningMatch(resume, job, (aiProgress) => update(() => ({ aiProgress }))))
     setTimeout(() => document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth' }), 50)

@@ -31,6 +31,18 @@ export default function Results({ data, result, github, leet, ai, notes, pending
     if (leet?.languages[skill]) seen.push(solvedLevel(leet.languages[skill]))
     return LEVELS[Math.max(...seen.map((name) => LEVELS.indexOf(name)))]
   }
+  // how much of that code this user committed, and when
+  const written = (skill) =>
+    (github?.proof[skill] || [])
+      .filter((repo) => github.commits[repo])
+      .slice(0, 3)
+      .map((repo) => {
+        const { count, last } = github.commits[repo]
+        if (!count) return `${repo}: no commits linked to you`
+        const when = new Date(last).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+        return `${repo}: ${count === 100 ? '100+' : count} of your commits, last ${when}`
+      })
+      .join(' · ')
   const proven = matched.filter((skill) => evidence(skill).length > 0)
   const unproven = matched.filter((skill) => evidence(skill).length === 0)
   const hidden = missing.filter((skill) => evidence(skill).length > 0)
@@ -124,12 +136,14 @@ export default function Results({ data, result, github, leet, ai, notes, pending
               <b>{skill}</b> <span className="tag">{status}</span>
               {optional.includes(skill) && <span className="tag">(good to have)</span>}
               {found.length > 0 && <div>{has ? '' : 'Found, but not in your resume. '}{found.join(' | ')}</div>}
+              {github && written(skill) && <div className="hint">{written(skill)}</div>}
               {github?.files[skill] && <div className="hint">Seen in: {github.files[skill].slice(0, 3).join(', ')}</div>}
               {!has && <div><a href={links[skill]} target="_blank" rel="noreferrer">Start learning →</a></div>}
             </div>
           )
         })}
-        {checked && <p className="hint">Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project (or 5+ problems), weak = only mentioned.</p>}
+        {checked && <p className="hint">Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project (or 5+ problems), weak = only mentioned. Strong also needs 5 or more of your own commits, and code without a commit linked to you counts as weak.</p>}
+        {github?.unchecked > 0 && <p className="hint">Commits could not be checked for {github.unchecked} repositories (GitHub's hourly limit or a slow reply).</p>}
       </div>
 
       <div className={panel('ai')}>
@@ -147,7 +161,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       </div>
 
       <div className={`${panel('coach')} noprint`}>
-        <Coach data={{ ...data, matched, missing }} />
+        <Coach data={{ ...data, matched, missing, github }} />
       </div>
     </section>
   )

@@ -12,6 +12,8 @@ The analysis runs **in the user's browser**, so the server has very little work 
 - Skills found on GitHub or LeetCode but missing from the resume
 - Study links, what-if score, mini project idea and interview questions
 - AI coach with your own API key (Gemini, OpenAI, Claude, Groq or Grok): better resume lines, a 4-week roadmap and a mock interview
+- Defend your code: the AI asks questions about a file from your own GitHub repository
+- Stronger proof: shows how many commits you wrote and when; code without your commits counts as weak
 - "Copy prompt" for people who prefer another AI
 - Recruiter tab: rank up to 10 resumes for one job
 - Download the result as a PDF report
@@ -28,9 +30,9 @@ The GitHub check reads public repository names, descriptions, topics, main langu
 
 | Proof level | Meaning |
 |---|---|
-| Strong | In the code of 2 or more projects, or 20+ LeetCode problems |
+| Strong | In the code of 2 or more projects with 5+ of your commits, or 20+ LeetCode problems |
 | Moderate | In 1 project, or 5+ LeetCode problems |
-| Weak | Only mentioned in a name, description or topic |
+| Weak | Only mentioned in a name, description or topic, or no commit in that code is linked to you |
 
 ## Where Things Run
 | Work | Where | What is sent out |

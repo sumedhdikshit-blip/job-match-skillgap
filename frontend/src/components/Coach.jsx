@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PROVIDERS, connect, disconnect, generate, session } from '../lib/ai.js'
 import { SYSTEM, TASKS } from '../lib/prompts.js'
+import Defend from './Defend.jsx'
 import { Markdown } from './ui.jsx'
 
 export default function Coach({ data }) {
@@ -56,10 +57,10 @@ export default function Coach({ data }) {
     if (!(await send([...chat, { role: 'user', text }], chat))) setReply(text) // keep the answer if it failed
   }
 
-  async function copy(item) {
+  async function copy(label, prompt) {
     try {
-      await navigator.clipboard.writeText(`${SYSTEM}\n\n${item.ask(data)}`)
-      setMessage(`Copied "${item.label}". Paste it into ChatGPT, Gemini, Claude or any AI you like.`)
+      await navigator.clipboard.writeText(`${SYSTEM}\n\n${prompt}`)
+      setMessage(`Copied "${label}". Paste it into ChatGPT, Gemini, Claude or any AI you like.`)
     } catch {
       setMessage('Could not copy. Your browser blocked the clipboard.')
     }
@@ -101,6 +102,8 @@ export default function Coach({ data }) {
         </>
       )}
 
+      <Defend github={data.github} connected={Boolean(model)} busy={busy} onStart={start} onCopy={copy} />
+
       {chat.slice(1).map((turn, i) => (
         <div key={i} className={`bubble ${turn.role}`}>
           {turn.role === 'model' ? <Markdown text={turn.text} /> : turn.text}
@@ -117,7 +120,7 @@ export default function Coach({ data }) {
 
       <h4>No key? Use any AI</h4>
       <div className="chips">
-        {TASKS.map((item) => <button key={item.id} className="chip" onClick={() => copy(item)}>Copy: {item.label}</button>)}
+        {TASKS.map((item) => <button key={item.id} className="chip" onClick={() => copy(item.label, item.ask(data))}>Copy: {item.label}</button>)}
       </div>
     </div>
   )

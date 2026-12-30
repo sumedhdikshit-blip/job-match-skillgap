@@ -95,11 +95,33 @@ async function readDependencies(username, repos) {
   return found
 }
 
+// repository name -> {count, last} of the commits this user wrote there.
+// One API call per repository; a repository we could not check is left out.
+async function readCommits(username, repos) {
+  const found = new Map()
+  const names = repos.filter((repo) => !repo.fork).slice(0, MAX_REPOS).map((repo) => repo.name)
+  await Promise.all(names.map(async (name) => {
+    try {
+      const url = `https://api.github.com/repos/${username}/${encodeURIComponent(name)}/commits?author=${username}&per_page=100`
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000) })
+      if (response.status === 409) return found.set(name, { count: 0, last: '' }) // empty repository
+      if (!response.ok) return
+      const list = await response.json()
+      found.set(name, { count: list.length, last: list[0]?.commit?.author?.date || '' })
+    } catch {
+      // not checked
+    }
+  }))
+  return found
+}
+
 // proof: skill -> repositories that show it
-// levels: strong (code in 2+ repos), moderate (code in 1), weak (only mentioned)
-export function buildProof(repos, dependencies = new Map()) {
+// levels: strong (code in 2+ repos and 5+ own commits), moderate (code in 1+), weak (only mentioned,
+// or no commit in that code is linked to this user)
+export function buildProof(repos, dependencies = new Map(), commits = new Map()) {
   const proof = {}
   const coded = {}
+  const written = {} // skill -> own commits, only where we could count them
   const files = {}
   for (const repo of repos) {
     if (repo.fork) continue // a copied project does not prove a skill
@@ -114,16 +136,59 @@ export function buildProof(repos, dependencies = new Map()) {
       ;(files[skill] ||= []).push(...paths.map((path) => `${repo.name}/${path}`))
     }
     for (const skill of new Set([...mentioned, ...inCode])) (proof[skill] ||= []).push(repo.name)
-    for (const skill of inCode) coded[skill] = (coded[skill] || 0) + 1
+    const own = commits.get(repo.name)
+    if (own && own.count === 0) continue // nothing shows this user wrote it
+    for (const skill of inCode) {
+      coded[skill] = (coded[skill] || 0) + 1
+      if (own) written[skill] = (written[skill] || 0) + own.count
+    }
   }
   const levels = Object.fromEntries(
-    Object.keys(proof).map((skill) => [skill, coded[skill] >= 2 ? 'strong' : coded[skill] === 1 ? 'moderate' : 'weak']),
+    Object.keys(proof).map((skill) => {
+      const enough = written[skill] === undefined || written[skill] >= 5
+      return [skill, coded[skill] >= 2 && enough ? 'strong' : coded[skill] ? 'moderate' : 'weak']
+    }),
   )
   return { proof, levels, files }
 }
 
-export async function checkGitHub(value) {
+// commits is off for recruiters: ten resumes would use up GitHub's hourly limit
+export async function checkGitHub(value, { commits = false } = {}) {
   const username = githubUsername(value)
   const repos = await fetchRepos(username)
-  return buildProof(repos, await readDependencies(username, repos))
+  const [dependencies, own] = await Promise.all([
+    readDependencies(username, repos),
+    commits ? readCommits(username, repos) : new Map(),
+  ])
+  const owned = repos.filter((repo) => !repo.fork)
+  return {
+    ...buildProof(repos, dependencies, own),
+    username,
+    repos: owned.map((repo) => repo.name),
+    commits: Object.fromEntries(own),
+    unchecked: commits ? Math.min(owned.length, MAX_REPOS) - own.size : 0,
+  }
+}
+
+const CODE = /\.(py|jsx?|tsx?|java|cpp|c|cs|go|rs|kt|php|rb|swift|sql|dart)$/i
+const NOT_OWN = /(^|\/)(node_modules|vendor|dist|build|venv|\.venv|migrations|__pycache__)\/|\.min\.|\.config\./i
+
+// source files of a repository, the biggest readable one first
+export async function listCodeFiles(username, repo) {
+  const response = await fetch(`https://api.github.com/repos/${username}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`)
+  if (response.status === 403 || response.status === 429) throw new Error('GitHub limit reached. Try again in an hour.')
+  if (!response.ok) throw new Error('Could not list the files of this repository')
+  const { tree } = await response.json()
+  return tree
+    .filter((f) => f.type === 'blob' && CODE.test(f.path) && !NOT_OWN.test(f.path) && f.size > 200 && f.size < 60000)
+    .sort((a, b) => b.size - a.size)
+    .map((f) => f.path)
+    .slice(0, 30)
+}
+
+export async function readCode(username, repo, path) {
+  const file = path.split('/').map(encodeURIComponent).join('/')
+  const response = await fetch(`https://raw.githubusercontent.com/${username}/${encodeURIComponent(repo)}/HEAD/${file}`)
+  if (!response.ok) throw new Error('Could not read this file')
+  return (await response.text()).slice(0, 8000)
 }
