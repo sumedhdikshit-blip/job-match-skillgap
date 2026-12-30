@@ -97,15 +97,20 @@ Notes:
     cd frontend
     npm test
 
+    cd backend
+    python -m unittest
+
+GitHub runs both on every pull request and every push to main (`.github/workflows/test.yml`).
+
 ## Limitations
 
 - The app cannot check that a GitHub or LeetCode profile belongs to the person
 - Copied code pushed as your own repository, or changed commit dates, can still pass
 - Scores count words, so keyword stuffing and "I do not know Python" still count as claimed
-- Only 33 skills are recognised
+- Only 74 skills are recognised, mostly for software and data jobs
 - The AI match and the AI coach can be wrong
 - The first AI run downloads the model, so it is slower
-- Source code is not read, and account ownership is not verified
+- Scores do not read the source code, and account ownership is not verified
 - GitHub allows about 60 lookups an hour for each user without sign-in
 
 ## Next Steps

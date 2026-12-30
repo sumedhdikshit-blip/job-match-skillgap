@@ -41,7 +41,7 @@ export default function Recruiter() {
         <label>Job description<textarea value={job} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} /></label>
         <FileDrop multiple onFiles={upload}>Add up to 10 resumes</FileDrop>
         {resumes.length > 0 && <div className="chips">{resumes.map((r, i) => <span key={i} className="chip">{r.name}</span>)}</div>}
-        <p className="hint">Resumes are read in your browser and never uploaded. If one contains a GitHub link, that username is looked up on GitHub.</p>
+        <p className="hint">Files stay in your browser. GitHub links in them are checked.</p>
         <button onClick={rank} disabled={!job.trim() || resumes.length === 0 || busy}>{busy ? 'Ranking…' : 'Rank resumes'}</button>
         {message && <p className="note" role="status">{message}</p>}
       </div>
@@ -65,7 +65,7 @@ export default function Recruiter() {
               ))}
             </tbody>
           </table>
-          <p className="hint">This only counts keywords and public projects. It cannot check that a GitHub profile belongs to the candidate, so ask them about their code and read the resume before deciding.</p>
+          <p className="hint">Keyword counts only. Profile ownership is not checked, so ask about their code.</p>
         </div>
       )}
     </>

@@ -53,12 +53,16 @@ export default function Student() {
     setTimeout(() => document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth' }), 50)
   }
 
+  const enter = (e) => {
+    if (e.key === 'Enter' && ready[0] && ready[1]) run()
+  }
+
   function sample() {
     latest.current++
     setResume(SAMPLE.resume)
     setJob(SAMPLE.job)
     setReport(null)
-    setMessage('Sample filled in. Add a GitHub username if you like, then analyze.')
+    setMessage('Sample ready. Press Analyze.')
     setStep(2)
   }
 
@@ -83,13 +87,13 @@ export default function Student() {
         )}
         {step === 1 && (
           <label>Job description
-            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job post here. A line such as “Good to have:” is understood." />
+            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job post" />
           </label>
         )}
         {step === 2 && (
           <>
-            <label>GitHub username or profile link (optional)<input type="text" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
-            {leetcodeAvailable && <label>LeetCode username or profile link (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} /></label>}
+            <label>GitHub username (optional)<input type="text" value={username} onChange={(e) => setUsername(e.target.value)} onKeyDown={enter} /></label>
+            {leetcodeAvailable && <label>LeetCode username (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} onKeyDown={enter} /></label>}
           </>
         )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { extractText } from '../lib/extract.js'
 
 // counts up from 0 to the score
@@ -21,22 +21,15 @@ function useCount(target) {
 }
 
 export function Ring({ title, value, pending, hint }) {
-  const id = useId()
   const count = useCount(pending ? 0 : value || 0)
   const length = 2 * Math.PI * 42
   return (
     <div className="ring tilt" title={hint}>
       <svg viewBox="0 0 100 100" role="img" aria-label={`${title}: ${pending ? 'loading' : `${value}%`}`}>
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" style={{ stopColor: 'var(--brand)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--brand3)' }} />
-          </linearGradient>
-        </defs>
         <circle className="track" cx="50" cy="50" r="42" />
         <circle
           className={pending ? 'bar spin' : 'bar'} cx="50" cy="50" r="42"
-          style={{ stroke: `url(#${id})` }} strokeDasharray={length} strokeDashoffset={length * (1 - (pending ? 25 : value) / 100)}
+          strokeDasharray={length} strokeDashoffset={length * (1 - (pending ? 25 : value) / 100)}
         />
         <text x="50" y="57">{pending ? '…' : `${count}%`}</text>
       </svg>
@@ -65,7 +58,7 @@ export function FileDrop({ multiple, onFiles, children }) {
         onChange={(e) => { if (e.target.files.length) onFiles([...e.target.files]); e.target.value = '' }}
       />
       <b>{children}</b>
-      <span>Drag and drop here, or click to choose. PDF or Word, up to 5 MB.</span>
+      <span>Drop or click. PDF or Word, 5 MB.</span>
     </label>
   )
 }

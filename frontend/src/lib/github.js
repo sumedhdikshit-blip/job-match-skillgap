@@ -11,18 +11,22 @@ const PATHS = [
 ]
 const PYTHON_PACKAGES = {
   fastapi: ['fastapi'], django: ['django'], flask: ['flask'],
-  pandas: ['pandas'], numpy: ['numpy'], tensorflow: ['tensorflow', 'machine learning'],
-  'scikit-learn': ['machine learning'], torch: ['machine learning'], pymongo: ['mongodb'],
+  pandas: ['pandas'], numpy: ['numpy'], tensorflow: ['tensorflow', 'machine learning', 'deep learning'],
+  'scikit-learn': ['scikit-learn', 'machine learning'], torch: ['pytorch', 'deep learning', 'machine learning'],
+  'opencv-python': ['computer vision'], redis: ['redis'], selenium: ['selenium'], pytest: ['unit testing'],
+  openai: ['generative ai'], anthropic: ['generative ai'], 'google-genai': ['generative ai'], langchain: ['generative ai'], pymongo: ['mongodb'],
   sqlalchemy: ['sql'], psycopg2: ['sql'], 'psycopg2-binary': ['sql'],
   'mysql-connector-python': ['sql'], boto3: ['aws'], kubernetes: ['kubernetes'],
 }
 const NODE_PACKAGES = {
-  react: ['react'], next: ['react'], express: ['express.js', 'node.js'],
+  react: ['react'], next: ['react', 'next.js'], vue: ['vue'], '@angular/core': ['angular'],
+  tailwindcss: ['tailwind'], bootstrap: ['bootstrap'], graphql: ['graphql'], redis: ['redis'],
+  firebase: ['firebase'], '@supabase/supabase-js': ['supabase'], jest: ['unit testing'], vitest: ['unit testing'], express: ['express.js', 'node.js'],
   mongoose: ['mongodb'], mongodb: ['mongodb'], typescript: ['typescript'],
   mysql: ['sql'], mysql2: ['sql'], pg: ['sql'],
 }
 // GitHub language names that differ from our skill names
-const LANGUAGES = { 'jupyter notebook': 'python', dockerfile: 'docker' }
+const LANGUAGES = { 'jupyter notebook': 'python', dockerfile: 'docker', go: 'golang' }
 const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : [])
 
 export function skillsInFile(path, text) {
@@ -80,7 +84,7 @@ export const inCode = (github, skill) => Boolean(github?.levels[skill]) && githu
 async function fetchRepos(username) {
   let response
   try {
-    response = await fetch(`https://api.github.com/users/${username}/repos?per_page=100&type=owner&sort=pushed`)
+    response = await fetch(`https://api.github.com/users/${username}/repos?per_page=100&type=owner&sort=pushed`, { signal: AbortSignal.timeout(15000) })
   } catch {
     throw new Error('Could not reach GitHub')
   }
@@ -203,9 +207,17 @@ export async function checkGitHub(value, { commits = false } = {}) {
 const CODE = /\.(py|jsx?|tsx?|java|cpp|c|cs|go|rs|kt|php|rb|swift|sql|dart)$/i
 const NOT_OWN = /(^|\/)(node_modules|vendor|dist|build|venv|\.venv|migrations|__pycache__)\/|\.min\.|\.config\./i
 
+async function reach(url) {
+  try {
+    return await fetch(url, { signal: AbortSignal.timeout(15000) })
+  } catch {
+    throw new Error('Could not reach GitHub')
+  }
+}
+
 // source files of a repository, the biggest readable one first
 export async function listCodeFiles(username, repo) {
-  const response = await fetch(`https://api.github.com/repos/${username}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`)
+  const response = await reach(`https://api.github.com/repos/${username}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`)
   if (response.status === 403 || response.status === 429) throw new Error('GitHub limit reached. Try again in an hour.')
   if (!response.ok) throw new Error('Could not list the files of this repository')
   const { tree } = await response.json()
@@ -218,7 +230,7 @@ export async function listCodeFiles(username, repo) {
 
 export async function readCode(username, repo, path) {
   const file = path.split('/').map(encodeURIComponent).join('/')
-  const response = await fetch(`https://raw.githubusercontent.com/${username}/${encodeURIComponent(repo)}/HEAD/${file}`)
+  const response = await reach(`https://raw.githubusercontent.com/${username}/${encodeURIComponent(repo)}/HEAD/${file}`)
   if (!response.ok) throw new Error('Could not read this file')
   return (await response.text()).slice(0, 8000)
 }

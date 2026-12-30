@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 # the skills we count in LeetCode's language list
-SKILLS = {"c", "c++", "java", "python", "javascript", "typescript", "php", "kotlin", "sql", "pandas"}
+SKILLS = {"c", "c++", "java", "python", "javascript", "typescript", "php", "kotlin", "sql", "pandas", "c#", "golang", "rust", "ruby", "scala"}
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -25,7 +25,10 @@ async def small_requests(request, call_next):
         length = request.headers.get("content-length", "")
         if not length.isdigit() or int(length) > MAX_BODY:
             return JSONResponse({"detail": "Request too large"}, status_code=413)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 # Which web pages may talk to this server (set ALLOWED_ORIGINS when online)
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173")
@@ -59,7 +62,7 @@ def allow(address, now):
     return True
 
 # LeetCode language names that differ from our skill names
-LEETCODE_SKILLS = {"python3": "python", "mysql": "sql", "ms sql server": "sql", "oracle": "sql", "postgresql": "sql"}
+LEETCODE_SKILLS = {"python3": "python", "mysql": "sql", "ms sql server": "sql", "oracle": "sql", "postgresql": "sql", "go": "golang"}
 
 LEETCODE_QUERY = """query($username: String!) {
   matchedUser(username: $username) {

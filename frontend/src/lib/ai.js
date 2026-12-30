@@ -13,6 +13,9 @@ const empty = { provider: '', key: '', model: '', models: [] }
 export const session = { ...empty }
 export const disconnect = () => Object.assign(session, empty)
 
+// longest wait for an answer
+const WAIT = 90000
+
 async function call(name, url, headers, body) {
   let response
   try {
@@ -20,8 +23,10 @@ async function call(name, url, headers, body) {
       method: body ? 'POST' : 'GET',
       headers: { ...headers, ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(WAIT),
     })
-  } catch {
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw new Error(`${name} took too long. Try again.`)
     throw new Error(`Could not reach ${name}. Check your internet and your key.`)
   }
   const data = await response.json().catch(() => ({}))
@@ -84,7 +89,7 @@ const compatible = (id) => ({
 // Anthropic's official library, downloaded only when someone picks Claude
 async function claude(key) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
-  return new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true })
+  return new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, timeout: WAIT })
 }
 
 // these models can refuse a request, so let Anthropic retry it on another model

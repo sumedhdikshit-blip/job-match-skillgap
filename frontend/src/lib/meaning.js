@@ -14,6 +14,8 @@ export function splitSentences(text, limit) {
     .slice(0, limit)
 }
 
+// the first run downloads about 30 MB, so allow for a slow connection
+const WAIT = 180000
 let worker = null
 let nextId = 0
 const waiting = new Map()
@@ -36,8 +38,19 @@ function embed(sentences) {
     }
   }
   return new Promise((resolve, reject) => {
-    waiting.set(++nextId, { resolve, reject })
-    worker.postMessage({ id: nextId, sentences })
+    const id = ++nextId
+    // a stalled model download must not leave the page waiting (and the PDF button off)
+    const timer = setTimeout(() => {
+      waiting.forEach((request) => request.reject(new Error('AI model took too long')))
+      waiting.clear()
+      worker?.terminate()
+      worker = null
+    }, WAIT)
+    waiting.set(id, {
+      resolve: (vectors) => { clearTimeout(timer); resolve(vectors) },
+      reject: (error) => { clearTimeout(timer); reject(error) },
+    })
+    worker.postMessage({ id, sentences })
   })
 }
 

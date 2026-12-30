@@ -4,11 +4,27 @@ import { test } from 'node:test'
 import { buildProof, githubUsername, inCode, resumeGitHub } from '../src/lib/github.js'
 import { hideContacts, hideSecrets } from '../src/lib/prompts.js'
 import { checkResume } from '../src/lib/resumeCheck.js'
+import { SKILLS, STUDY_LINKS } from '../src/lib/skillList.js'
 import { analyze, findSkills } from '../src/lib/skills.js'
+import { QUESTIONS, projectIdea } from '../src/skillData.js'
 
 test('finds whole skill words only', () => {
   assert.deepEqual([...findSkills('Python, React and Git')].sort(), ['git', 'python', 'react'])
   assert.equal(findSkills('digital marketing, I excel at teamwork').size, 0)
+})
+
+test('every skill has its own study link and names', () => {
+  for (const [skill, names] of Object.entries(SKILLS)) {
+    assert.ok(STUDY_LINKS[skill]?.startsWith('https://'), skill)
+    assert.equal(QUESTIONS[skill]?.length, 3, skill)
+    assert.equal(projectIdea([skill]).steps.filter(Boolean).length, 1, skill)
+    for (const name of names) assert.ok(findSkills(`Skills: ${name}, Docker`).has(skill), name)
+  }
+})
+
+test('everyday words are not read as skills', () => {
+  const text = 'I express ideas, go to class, rest well, spark interest, work swiftly, and see example.net, the next step.'
+  assert.deepEqual([...findSkills(text)], [])
 })
 
 test('scores a resume against a job', () => {

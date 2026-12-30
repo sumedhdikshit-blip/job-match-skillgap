@@ -81,11 +81,11 @@ export default function Results({ data, result, github, leet, ai, notes, pending
 
       <div className={panel('overview')}>
         {all.length > 0 && <p>You match <b>{matched.length}</b> of <b>{all.length}</b> job skills{checked && <>, and <b>{proven.length}</b> {proven.length === 1 ? 'is' : 'are'} proven</>}.</p>}
-        {!checked && !checking && <p className="hint">Add a GitHub or LeetCode username to see your proven score.</p>}
+        {!checked && !checking && <p className="hint">Add GitHub or LeetCode for a proven score.</p>}
         {leet && <p className="hint">LeetCode solved: {leet.solved.all} (Easy {leet.solved.easy}, Medium {leet.solved.medium}, Hard {leet.solved.hard})</p>}
         {hidden.length > 0 && (
           <div className="tip">
-            <b>Add these to your resume:</b> {hidden.join(', ')}. Your GitHub or LeetCode shows them, but your resume does not.
+            <b>Add these to your resume:</b> {hidden.join(', ')}. Your code shows them.
           </div>
         )}
         {missing.length > 0 && (
@@ -105,14 +105,13 @@ export default function Results({ data, result, github, leet, ai, notes, pending
             <p><b>{idea.title}</b> covering {idea.skills.join(', ')}</p>
             <ol>
               {idea.steps.map((step) => <li key={step}>{step}</li>)}
-              <li>Push it to GitHub, add these skills as repository topics, then analyze again</li>
+              <li>Push it to GitHub, then analyze again</li>
             </ol>
           </>
         )}
         {unproven.length > 0 && (
           <div className="noprint">
             <h3>Can you defend your resume?</h3>
-            <p className="hint">Practise these for skills that nothing has proven yet.</p>
             {unproven.map((skill) => (
               <details key={skill}>
                 <summary>{skill}</summary>
@@ -148,13 +147,13 @@ export default function Results({ data, result, github, leet, ai, notes, pending
             </div>
           )
         })}
-        {checked && <p className="hint">Proof level: strong = in the code of 2 or more projects (or 20+ LeetCode problems), moderate = in 1 project (or 5+ problems), A name or topic alone, or code without a commit linked to you, is not proof. Strong also needs 5 or more of your own commits. The app cannot check that a profile belongs to you.</p>}
+        {checked && <p className="hint">A mention alone is not proof. The app cannot check who owns a profile.</p>}
         {github?.unchecked > 0 && <p className="hint">Commits could not be checked for {github.unchecked} repositories (GitHub's hourly limit or a slow reply).</p>}
       </div>
 
       <div className={panel('ai')}>
         <h3>AI meaning match</h3>
-        <p className="hint">A small AI model in your browser compares sentences by meaning, so different words can still match. It can be wrong.</p>
+        <p className="hint">Matches by meaning, not just words. It can be wrong.</p>
         {pending.ai && <p className="typing">The AI is reading your resume…</p>}
         {!pending.ai && !hasAI && <p className="hint">No AI result for this text.</p>}
         {ai?.matches.map((match, index) => (
@@ -169,7 +168,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       <div className={panel('resume')}>
         <h3>Resume check</h3>
         <p><b>{checks.filter((c) => c.ok).length}</b> of <b>{checks.length}</b> checks passed.</p>
-        <p className="hint">Simple writing rules, checked in your browser. They are advice, not a verdict.</p>
+        <p className="hint">Advice, not a verdict.</p>
         {checks.map((item) => (
           <div key={item.title} className={`skill ${item.ok ? 'proven' : 'listed'}`}>
             <b>{item.title}</b>
@@ -177,7 +176,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
             {item.lines.map((line, i) => <div key={i} className="hint">“{line}”</div>)}
           </div>
         ))}
-        <p className="noprint">For suggestions on your own lines, open <b>AI coach</b> and pick <b>Review my resume</b> or <b>Make it sound like me</b>.</p>
+        <p className="noprint">For line-by-line help, use <b>AI coach</b>.</p>
       </div>
 
       <div className={`${panel('coach')} noprint`}>

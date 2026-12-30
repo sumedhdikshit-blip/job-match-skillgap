@@ -44,9 +44,9 @@ export default function Defend({ github, connected, busy, onStart, onCopy }) {
   return (
     <div className="box">
       <h4>Defend your code</h4>
-      <p className="hint">The AI reads one file from your own GitHub and asks you why you wrote it that way. The file is sent to the AI you choose, so pick only your own code.</p>
+      <p className="hint">The AI questions you on one of your files. The file is sent to it.</p>
       {!github ? (
-        <p className="hint">Add your GitHub username in step 3 and analyze again to use this.</p>
+        <p className="hint">Needs a GitHub username.</p>
       ) : (
         <>
           <div className="row">
@@ -66,7 +66,7 @@ export default function Defend({ github, connected, busy, onStart, onCopy }) {
               <button className="chip" disabled={loading} onClick={() => use((prompt) => onCopy(TASK.label, prompt))}>Copy: Defend your code</button>
             </div>
           )}
-          {path && !connected && <p className="hint">Connect a key above to practise here, or copy the prompt into any AI.</p>}
+          {path && !connected && <p className="hint">Connect a key, or copy the prompt.</p>}
         </>
       )}
       {loading && <p className="typing">Reading from GitHub…</p>}

@@ -73,7 +73,7 @@ export default function Coach({ data }) {
       <h3>Your own AI coach</h3>
       {!model ? (
         <div className="box">
-          <p>Connect your own AI key. It goes straight from your browser to {chosen.company}, so any cost or limit is on your account, and our server never sees it.</p>
+          <p>Your key goes only to {chosen.company}. Costs are yours.</p>
           <div className="row">
             <select aria-label="AI provider" value={provider} disabled={busy} onChange={(e) => { setProvider(e.target.value); setKey(''); setMessage('') }}>
               {Object.entries(PROVIDERS).map(([id, p]) => <option key={id} value={id}>{p.name}</option>)}
@@ -82,7 +82,7 @@ export default function Coach({ data }) {
             <button onClick={join} disabled={!key.trim() || busy}>{busy ? 'Connecting…' : 'Connect'}</button>
           </div>
           <p className="hint">
-            <a href={chosen.keys} target="_blank" rel="noreferrer">Get a {chosen.name} key</a>. {chosen.note} Emails, phone numbers and links are removed first, but your name may remain.
+            <a href={chosen.keys} target="_blank" rel="noreferrer">Get a {chosen.name} key</a>. {chosen.note} Your name may still be sent.
           </p>
         </div>
       ) : (
