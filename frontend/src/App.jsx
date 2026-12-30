@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { startTilt } from './lib/tilt.js'
 import Recruiter from './Recruiter.jsx'
 import Student from './Student.jsx'
 
@@ -12,6 +13,8 @@ export default function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   }, [dark])
 
+  useEffect(startTilt, [])
+
   // a file dropped outside the box would otherwise open it and lose everything typed
   useEffect(() => {
     const stop = (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() }
@@ -24,8 +27,18 @@ export default function App() {
     <main>
       <header>
         <button className="theme noprint" onClick={() => setDark(!dark)} aria-label="Switch light or dark">{dark ? '☀' : '☾'}</button>
+        <div className="scene noprint" aria-hidden="true">
+          <div className="cube">
+            {['✓', 'GH', 'AI', 'CV', '{ }', '★'].map((face) => <i key={face}>{face}</i>)}
+          </div>
+        </div>
         <h1>Job Match <span>&amp; Skill-Gap Analyzer</span></h1>
         <p className="tagline">Don't just claim skills, prove them.</p>
+        <ul className="pills noprint">
+          <li>🔒 Resume stays on your device</li>
+          <li>✅ Proof from real code</li>
+          <li>🤖 Use your own AI</li>
+        </ul>
         <nav className="switch noprint">
           <button className={mode === 'student' ? 'on' : ''} onClick={() => setMode('student')}>Student</button>
           <button className={mode === 'recruiter' ? 'on' : ''} onClick={() => setMode('recruiter')}>Recruiter</button>

@@ -1,17 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { extractText } from '../lib/extract.js'
 
+// counts up from 0 to the score
+function useCount(target) {
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    let frame
+    const start = performance.now()
+    const step = (now) => {
+      const part = Math.min(1, Math.max(0, (now - start) / 900))
+      setShown(Math.round(target * (1 - (1 - part) ** 3)))
+      if (part < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    // a hidden tab pauses animations, so the real number is also set directly
+    const last = setTimeout(() => setShown(target), 1000)
+    return () => { cancelAnimationFrame(frame); clearTimeout(last) }
+  }, [target])
+  return shown
+}
+
 export function Ring({ title, value, pending, hint }) {
+  const id = useId()
+  const count = useCount(pending ? 0 : value || 0)
   const length = 2 * Math.PI * 42
   return (
-    <div className="ring" title={hint}>
+    <div className="ring tilt" title={hint}>
       <svg viewBox="0 0 100 100" role="img" aria-label={`${title}: ${pending ? 'loading' : `${value}%`}`}>
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: 'var(--brand)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--brand3)' }} />
+          </linearGradient>
+        </defs>
         <circle className="track" cx="50" cy="50" r="42" />
         <circle
           className={pending ? 'bar spin' : 'bar'} cx="50" cy="50" r="42"
-          strokeDasharray={length} strokeDashoffset={length * (1 - (pending ? 25 : value) / 100)}
+          style={{ stroke: `url(#${id})` }} strokeDasharray={length} strokeDashoffset={length * (1 - (pending ? 25 : value) / 100)}
         />
-        <text x="50" y="57">{pending ? '…' : `${value}%`}</text>
+        <text x="50" y="57">{pending ? '…' : `${count}%`}</text>
       </svg>
       <span>{title}</span>
     </div>
