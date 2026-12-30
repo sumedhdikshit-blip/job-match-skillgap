@@ -76,6 +76,9 @@ button.plain { background: var(--tint); color: var(--text); }
 .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .bubble { margin: 12px 0; padding: 4px 16px; border-radius: 14px; background: var(--bg); overflow-wrap: anywhere; animation: rise 0.3s ease; }
 .bubble.user { padding: 10px 16px; margin-left: 15%; background: var(--tint); white-space: pre-wrap; }
+pre { margin: 8px 0; padding: 10px 12px; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
+.filtered { display: none; }
 .markdown .item { display: flex; gap: 8px; margin: 4px 0; }
 .typing { color: var(--soft); animation: pulse 1.2s infinite; }
 .scroll { overflow-x: auto; }
@@ -96,6 +99,6 @@ summary { cursor: pointer; margin: 6px 0; }
   nav, .noprint { display: none !important; }
   .card { border: 0; box-shadow: none; padding: 0; }
   .printonly { display: block; }
-  .panel.away { display: block; }
+  .panel.away, .filtered { display: block; }
   .skill, .ring { break-inside: avoid; }
 }

@@ -49,12 +49,12 @@ export default function Results({ data, result, github, leet, ai, notes, pending
   const idea = projectIdea(missing)
   const hasAI = Boolean(ai && ai.score !== null)
 
-  const shown = all.filter((skill) => {
+  const inFilter = (skill) => {
     if (filter === 'Missing') return missing.includes(skill)
     if (filter === 'Proven') return matched.includes(skill) && evidence(skill).length > 0
     if (filter === 'Not proven') return unproven.includes(skill)
     return true
-  })
+  }
   const toggle = (skill) => setLearned(learned.includes(skill) ? learned.filter((s) => s !== skill) : [...learned, skill])
   const panel = (name) => (tab === name ? 'panel' : 'panel away')
 
@@ -77,7 +77,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       </div>
 
       <div className={panel('overview')}>
-        <p>You match <b>{matched.length}</b> of <b>{all.length}</b> job skills{checked && <>, and <b>{proven.length}</b> {proven.length === 1 ? 'is' : 'are'} proven</>}.</p>
+        {all.length > 0 && <p>You match <b>{matched.length}</b> of <b>{all.length}</b> job skills{checked && <>, and <b>{proven.length}</b> {proven.length === 1 ? 'is' : 'are'} proven</>}.</p>}
         {!checked && !checking && <p className="hint">Add a GitHub or LeetCode username to see your proven score.</p>}
         {leet && <p className="hint">LeetCode solved: {leet.solved.all} (Easy {leet.solved.easy}, Medium {leet.solved.medium}, Hard {leet.solved.hard})</p>}
         {hidden.length > 0 && (
@@ -125,13 +125,14 @@ export default function Results({ data, result, github, leet, ai, notes, pending
         <div className="chips noprint">
           {FILTERS.map((name) => <button key={name} className={filter === name ? 'chip on' : 'chip'} onClick={() => setFilter(name)}>{name}</button>)}
         </div>
-        {shown.length === 0 && <p className="hint">Nothing here.</p>}
-        {shown.map((skill) => {
+        {!all.some(inFilter) && <p className="hint">Nothing here.</p>}
+        {all.map((skill) => {
           const found = evidence(skill)
           const has = matched.includes(skill)
           const status = !has ? 'Missing' : found.length ? 'Proven' : checked ? 'Only listed' : 'In resume'
           return (
-            <div key={skill} className={`skill ${!has ? 'missing' : found.length ? 'proven' : 'listed'}`}>
+            // filtered-out skills stay in the page so the PDF report always has all of them
+            <div key={skill} className={`skill ${!has ? 'missing' : found.length ? 'proven' : 'listed'}${inFilter(skill) ? '' : ' filtered'}`}>
               {found.length > 0 && <span className={`badge ${level(skill)}`}>{level(skill)} proof</span>}
               <b>{skill}</b> <span className="tag">{status}</span>
               {optional.includes(skill) && <span className="tag">(good to have)</span>}

@@ -58,25 +58,36 @@ export async function readFiles(files) {
   return { read, failed }
 }
 
-const bold = (text) => text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
+// **bold** and `code` inside a line
+const inline = (text) =>
+  text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => {
+    if (i % 2 === 0) return part
+    return part[0] === '`' ? <code key={i}>{part.slice(1, -1)}</code> : <b key={i}>{part.slice(2, -2)}</b>
+  })
+
+function Lines({ text }) {
+  return text.split('\n').map((line, i) => {
+    const heading = line.match(/^#{1,6}\s+(.*)/)
+    if (heading) return <h4 key={i}>{inline(heading[1])}</h4>
+    const item = line.match(/^(\s*)(?:[-*•]|(\d+\.))\s+(.*)/)
+    if (item) {
+      return (
+        <div key={i} className="item" style={{ marginLeft: item[1].length * 6 }}>
+          <span>{item[2] || '•'}</span><div>{inline(item[3])}</div>
+        </div>
+      )
+    }
+    return line.trim() ? <p key={i}>{inline(line)}</p> : null
+  })
+}
 
 // shows the simple markdown that AI answers use; text is never treated as HTML
 export function Markdown({ text }) {
+  // every odd piece sits between ``` marks, so it is code and is shown as written
+  const pieces = text.split(/^[ \t]*```.*$\n?/m)
   return (
     <div className="markdown">
-      {text.split('\n').map((line, i) => {
-        const heading = line.match(/^#{1,6}\s+(.*)/)
-        if (heading) return <h4 key={i}>{bold(heading[1])}</h4>
-        const item = line.match(/^(\s*)(?:[-*•]|(\d+\.))\s+(.*)/)
-        if (item) {
-          return (
-            <div key={i} className="item" style={{ marginLeft: item[1].length * 6 }}>
-              <span>{item[2] || '•'}</span><div>{bold(item[3])}</div>
-            </div>
-          )
-        }
-        return line.trim() ? <p key={i}>{bold(line)}</p> : null
-      })}
+      {pieces.map((piece, i) => (i % 2 ? <pre key={i}><code>{piece.replace(/\n$/, '')}</code></pre> : <Lines key={i} text={piece} />))}
     </div>
   )
 }
