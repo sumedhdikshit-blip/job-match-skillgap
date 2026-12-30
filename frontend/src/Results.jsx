@@ -2,12 +2,13 @@ import { useState } from 'react'
 import Coach from './components/Coach.jsx'
 import { Ring } from './components/ui.jsx'
 import { inCode } from './lib/github.js'
+import { checkResume } from './lib/resumeCheck.js'
 import { percent } from './lib/skills.js'
 import { QUESTIONS, projectIdea } from './skillData.js'
 
 const LEVELS = ['weak', 'moderate', 'strong']
 const solvedLevel = (count) => (count >= 20 ? 'strong' : count >= 5 ? 'moderate' : 'weak')
-const TABS = [['overview', 'Overview'], ['skills', 'Skills'], ['ai', 'AI match'], ['coach', 'AI coach']]
+const TABS = [['overview', 'Overview'], ['skills', 'Skills'], ['ai', 'AI match'], ['resume', 'Resume check'], ['coach', 'AI coach']]
 const FILTERS = ['All', 'Proven', 'Not proven', 'Missing']
 
 export default function Results({ data, result, github, leet, ai, notes, pending, aiProgress }) {
@@ -48,6 +49,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
   const unproven = matched.filter((skill) => evidence(skill).length === 0)
   const hidden = missing.filter((skill) => evidence(skill).length > 0)
   const idea = projectIdea(missing)
+  const checks = checkResume(data.resume)
   const hasAI = Boolean(ai && ai.score !== null)
 
   const inFilter = (skill) => {
@@ -162,6 +164,20 @@ export default function Results({ data, result, github, leet, ai, notes, pending
             {match.lacking.length > 0 && <div>Not in resume: {match.lacking.join(', ')}</div>}
           </div>
         ))}
+      </div>
+
+      <div className={panel('resume')}>
+        <h3>Resume check</h3>
+        <p><b>{checks.filter((c) => c.ok).length}</b> of <b>{checks.length}</b> checks passed.</p>
+        <p className="hint">Simple writing rules, checked in your browser. They are advice, not a verdict.</p>
+        {checks.map((item) => (
+          <div key={item.title} className={`skill ${item.ok ? 'proven' : 'listed'}`}>
+            <b>{item.title}</b>
+            {item.tip && <div>{item.tip}</div>}
+            {item.lines.map((line, i) => <div key={i} className="hint">“{line}”</div>)}
+          </div>
+        ))}
+        <p className="noprint">For suggestions on your own lines, open <b>AI coach</b> and pick <b>Review my resume</b> or <b>Make it sound like me</b>.</p>
       </div>
 
       <div className={`${panel('coach')} noprint`}>

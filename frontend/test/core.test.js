@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildProof, githubUsername, inCode, resumeGitHub } from '../src/lib/github.js'
 import { hideContacts, hideSecrets } from '../src/lib/prompts.js'
+import { checkResume } from '../src/lib/resumeCheck.js'
 import { analyze, findSkills } from '../src/lib/skills.js'
 
 test('finds whole skill words only', () => {
@@ -46,6 +47,18 @@ test('security rules allow the installed AI runtime', () => {
 
 test('a repository name alone is not proof', () => {
   assert.equal(inCode(buildProof([{ name: 'python-docker' }]), 'docker'), false)
+})
+
+const failed = (text) => checkResume(text).filter((c) => !c.ok).map((c) => c.title)
+
+test('resume check flags weak writing', () => {
+  const titles = failed('I am a passionate team player.\nResponsible for the college website and many other things here').join(' | ')
+  for (const part of ['Missing section', 'No email', 'No GitHub', 'Very short', 'responsible for', 'team player, passionate']) assert.ok(titles.toLowerCase().includes(part.toLowerCase()), part)
+})
+
+test('resume check passes a clean resume', () => {
+  const line = 'Built a library tracker in Python that stores 200 books and finds any book fast.\n'
+  assert.deepEqual(failed(`riya@example.com github.com/riya\nSkills: Python\nProjects\n${line.repeat(6)}Education\nB.Tech, CGPA 8.5`), [])
 })
 
 test('removes contact details and secrets before text goes to an AI', () => {

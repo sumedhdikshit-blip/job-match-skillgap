@@ -12,6 +12,8 @@ The analysis runs **in the user's browser**, so the server has very little work 
 - Skills found on GitHub or LeetCode but missing from the resume
 - Study links, what-if score, mini project idea and interview questions
 - AI coach with your own API key (Gemini, OpenAI, Claude, Groq or Grok): better resume lines, a 4-week roadmap and a mock interview
+- Resume check: missing sections, weak phrases, buzzwords and lines without numbers. It does not try to detect AI writing
+- AI resume review and "Make it sound like me" rewrite, with your own key
 - Defend your code: the AI asks questions about a file from your own GitHub repository
 - Stronger proof: shows how many commits you wrote and when; code without your commits counts as weak
 - "Copy prompt" for people who prefer another AI

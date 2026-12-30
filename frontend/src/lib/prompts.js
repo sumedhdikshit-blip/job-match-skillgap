@@ -36,6 +36,16 @@ export const TASKS = [
     ask: (data) => `Rewrite up to 5 weak lines of this resume so they fit the job better. Show "Before" and "After" for each. Do not add anything that is not true from the resume. Then list what is still missing.\n\n${context(data)}`,
   },
   {
+    id: 'review',
+    label: 'Review my resume',
+    ask: (data) => `Review this resume for this job like a recruiter who has 30 seconds. Give: 1) what works, 2) the 5 most useful fixes, each quoting the line it is about, 3) what is missing for this job. Do not guess whether it was written by AI.\n\n${context(data)}`,
+  },
+  {
+    id: 'voice',
+    label: 'Make it sound like me',
+    ask: (data) => `Some lines of this resume may sound stiff, generic or full of buzzwords. Rewrite up to 8 of them in plain, natural words, the way a student would honestly say it. Show "Before" and "After" for each. Keep every fact exactly as it is. Add no new skill, number or claim; where a number would help, write [add the real number]. End with 3 short tips for writing in my own voice. Never promise that text will pass an AI detector.\n\n${context(data)}`,
+  },
+  {
     id: 'roadmap',
     label: 'My 4-week roadmap',
     ask: (data) => `Make a 4-week plan to close the missing skills, about 1 to 2 hours a day. For each week give the goal, what to learn, and one small thing to build and push to GitHub.\n\n${context(data)}`,
