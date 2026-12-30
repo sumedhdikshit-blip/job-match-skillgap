@@ -1,83 +1,106 @@
-import { useState } from 'react'
-import { extractText, post } from './api.js'
+import { useRef, useState } from 'react'
+import { FileDrop, readFiles } from './components/ui.jsx'
+import { checkGitHub } from './lib/github.js'
+import { checkLeetCode } from './lib/leetcode.js'
+import { meaningMatch } from './lib/meaning.js'
+import { analyze } from './lib/skills.js'
+import { SAMPLE } from './sample.js'
 import Results from './Results.jsx'
 
+const STEPS = ['Resume', 'Job', 'Proof']
+
 export default function Student() {
+  const [step, setStep] = useState(0)
   const [resume, setResume] = useState('')
   const [job, setJob] = useState('')
   const [username, setUsername] = useState('')
   const [leetName, setLeetName] = useState('')
   const [report, setReport] = useState(null)
   const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
+  const latest = useRef(0)
+  const ready = [resume.trim(), job.trim(), true]
 
-  async function uploadResume(e) {
-    const file = e.target.files[0]
-    if (!file) return
-    setReport(null)
-    setMessage('Reading file...')
-    try {
-      const text = await extractText(file)
-      setResume(text)
-      setMessage(text.trim() ? '' : 'No text found. Scanned files will not work yet.')
-    } catch (error) {
-      setMessage(error.message)
-    }
+  async function upload(files) {
+    setMessage('Reading file…')
+    const { read, failed } = await readFiles(files)
+    if (read.length) setResume(read[0].text)
+    setMessage(failed.join(', '))
   }
 
-  async function analyze() {
+  function run() {
+    const id = ++latest.current
+    const useGitHub = Boolean(username.trim())
+    const useLeet = Boolean(leetName.trim())
+    setReport({
+      id, data: { resume, job }, result: analyze(resume, job), notes: [], aiProgress: 0,
+      github: null, leet: null, ai: null, pending: { github: useGitHub, leet: useLeet, ai: true },
+    })
+    // each check fills in its part when it is ready; a failed one does not hide the rest
+    const update = (change) => setReport((old) => (old && old.id === id ? { ...old, ...change(old) } : old))
+    const follow = (name, task) =>
+      task.then(
+        (value) => update((old) => ({ [name]: value, pending: { ...old.pending, [name]: false } })),
+        (error) => update((old) => ({
+          notes: [...old.notes, name === 'ai' ? 'AI matching is not available. The other results still work.' : error.message],
+          pending: { ...old.pending, [name]: false },
+        })),
+      )
+    if (useGitHub) follow('github', checkGitHub(username))
+    if (useLeet) follow('leet', checkLeetCode(leetName))
+    follow('ai', meaningMatch(resume, job, (aiProgress) => update(() => ({ aiProgress }))))
+    setTimeout(() => document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth' }), 50)
+  }
+
+  function sample() {
+    latest.current++
+    setResume(SAMPLE.resume)
+    setJob(SAMPLE.job)
     setReport(null)
-    setBusy(true)
-    setMessage('Analyzing... (the first AI run can take a few minutes)')
-    try {
-      const result = await post('/analyze', { resume, job })
-      const notes = []
-      // a failed profile check should not hide the rest of the result
-      const check = async (path, name) => {
-        if (!name.trim()) return null
-        try {
-          return await post(path, { username: name })
-        } catch (error) {
-          notes.push(error.message)
-          return null
-        }
-      }
-      const askAI = async () => {
-        try {
-          return await post('/meaning', { resume, job })
-        } catch (error) {
-          notes.push(error.message)
-          return null
-        }
-      }
-      const [github, leet, ai] = await Promise.all([check('/github', username), check('/leetcode', leetName), askAI()])
-      setReport({ result, ...(github || {}), leet, ai, notes, id: Date.now() })
-      setMessage('')
-    } catch (error) {
-      setMessage(error.message)
-    }
-    setBusy(false)
+    setMessage('Sample filled in. Add a GitHub username if you like, then analyze.')
+    setStep(2)
   }
 
   return (
     <>
-      <div className="noprint">
-      <label>Your resume (PDF or Word, or paste the text)</label>
-      <input type="file" accept=".pdf,.docx" onChange={uploadResume} />
-      <textarea value={resume} onChange={(e) => setResume(e.target.value)} />
+      <div className="card noprint">
+        <ol className="steps">
+          {STEPS.map((name, i) => (
+            <li key={name}>
+              <button className={i === step ? 'on' : i < 2 && ready[i] ? 'done' : ''} onClick={() => setStep(i)}>
+                <span>{i < 2 && ready[i] && i !== step ? '✓' : i + 1}</span>{name}
+              </button>
+            </li>
+          ))}
+        </ol>
 
-      <label>Job description</label>
-      <textarea value={job} onChange={(e) => setJob(e.target.value)} />
+        {step === 0 && (
+          <>
+            <FileDrop onFiles={upload}>Add your resume</FileDrop>
+            <label>Or paste the text<textarea value={resume} onChange={(e) => setResume(e.target.value)} /></label>
+          </>
+        )}
+        {step === 1 && (
+          <label>Job description
+            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job post here. A line such as “Good to have:” is understood." />
+          </label>
+        )}
+        {step === 2 && (
+          <>
+            <label>GitHub username or profile link (optional)<input type="text" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
+            <label>LeetCode username or profile link (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} /></label>
+          </>
+        )}
 
-      <label>GitHub username or profile link (optional)</label>
-      <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} />
-
-      <label>LeetCode username or profile link (optional)</label>
-      <input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} />
-
-      <button onClick={analyze} disabled={!resume || !job || busy}>Analyze</button>
-
-      <p>{message}</p>
+        <div className="row between">
+          <button className="plain" onClick={sample}>Try a sample</button>
+          <div className="row">
+            {step > 0 && <button className="plain" onClick={() => setStep(step - 1)}>Back</button>}
+            {step < 2
+              ? <button onClick={() => setStep(step + 1)} disabled={!ready[step]}>Next</button>
+              : <button onClick={run} disabled={!ready[0] || !ready[1]}>Analyze</button>}
+          </div>
+        </div>
+        {message && <p className="note" role="status">{message}</p>}
       </div>
 
       {report && <Results key={report.id} {...report} />}
