@@ -7,6 +7,8 @@ let model = null
 function load() {
   model ||= pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
     dtype: 'q8', // the small version of the model, about 23 MB
+    // one fixed version, so a later change to the model cannot reach our users unnoticed
+    revision: '751bff37182d3f1213fa05d7196b954e230abad9',
     progress_callback: (p) => {
       if (p.status === 'progress' && p.file.endsWith('.onnx')) self.postMessage({ progress: Math.round(p.progress) })
     },

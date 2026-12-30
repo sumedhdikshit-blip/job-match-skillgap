@@ -86,7 +86,7 @@ def fetch_leetcode(username):
             data = json.load(response)
     except (URLError, ValueError):
         raise HTTPException(502, "Could not get data from LeetCode")
-    user = (data.get("data") or {}).get("matchedUser")
+    user = (data.get("data") or {}).get("matchedUser") if isinstance(data, dict) else None
     if not user:
         raise HTTPException(404, "LeetCode user not found")
     return user
@@ -119,7 +119,10 @@ def leetcode(data: LeetCodeRequest, request: Incoming):
     if len(lookups) >= TOTAL_PER_MINUTE:
         raise HTTPException(429, "The LeetCode check is busy. Wait a minute and try again.")
     lookups.append(now)
-    summary = leetcode_summary(fetch_leetcode(username))
+    try:
+        summary = leetcode_summary(fetch_leetcode(username))
+    except (KeyError, TypeError, AttributeError, OSError):
+        raise HTTPException(502, "Could not get data from LeetCode")
     if len(answers) >= MAX_ENTRIES:
         answers.clear()
     answers[username.lower()] = (now, summary)

@@ -60,7 +60,7 @@ export function githubUsername(value) {
 // words that are GitHub pages, not people
 const NOT_USERS = new Set(['features', 'orgs', 'topics', 'apps', 'marketplace', 'sponsors', 'about', 'pricing'])
 // the look-behind rejects look-alikes such as "fakegithub.com" or "other.site/github.com/name"
-const LINK = /(?<![\w./-])(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})(\/[\w-][\w.-]*)?/gi
+const LINK = /(?<![\w./=?&#@-])(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})(\/[\w-][\w.-]*)?/gi
 
 // whose GitHub a resume points to. A profile link beats a project link, because
 // a resume often links to other people's projects.

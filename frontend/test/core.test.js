@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { buildProof, githubUsername, inCode, resumeGitHub } from '../src/lib/github.js'
 import { hideContacts, hideSecrets } from '../src/lib/prompts.js'
@@ -30,6 +31,17 @@ test('reads the right GitHub name from a resume', () => {
   assert.equal(resumeGitHub('Used github.com/facebook/react. Me: https://github.com/riya.').username, 'riya')
   for (const fake of ['fakegithub.com/x', 'https://evil.example/github.com/x', 'github.com/features/actions']) assert.equal(resumeGitHub(fake).username, null)
   assert.equal(resumeGitHub('github.com/a and github.com/b').username, null)
+})
+
+test('look-alike links are not read', () => {
+  for (const fake of ['github.com.evil.com/x', 'evil.com/?u=github.com/x', 'evil.com#github.com/x']) assert.equal(resumeGitHub(fake).username, null)
+})
+
+// after upgrading the AI library, the address in vercel.json must be updated too
+test('security rules allow the installed AI runtime', () => {
+  const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const { version } = JSON.parse(file('../node_modules/onnxruntime-web/package.json'))
+  assert.ok(file('../vercel.json').includes(`onnxruntime-web@${version}/`))
 })
 
 test('a repository name alone is not proof', () => {
