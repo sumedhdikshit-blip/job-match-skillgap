@@ -41,6 +41,30 @@ test('a student is told what is missing, then gets results', async () => {
   await screen.findByRole('button', { name: 'Resume check' })
 })
 
+test('old results are marked when the text changes', async () => {
+  render(<App />)
+  type(screen.getByPlaceholderText('Paste your resume text here…'), 'Python developer')
+  fireEvent.click(button('Next'))
+  type(screen.getAllByPlaceholderText('Paste the job description here…')[0], 'Need Python')
+  fireEvent.click(button('Next'))
+  fireEvent.click(button('Analyze'))
+  await screen.findByText('Your results are ready.')
+  expect(screen.queryByText(/results below are for the old text/)).toBeNull()
+  fireEvent.click(button('Back'))
+  type(screen.getAllByPlaceholderText('Paste the job description here…')[0], 'Need Java')
+  screen.getByText(/results below are for the old text/)
+})
+
+test('choosing too many resumes keeps the ones already there', async () => {
+  render(<App />)
+  fireEvent.click(button('Recruiter'))
+  choose(-1, 'a.pdf')
+  await screen.findByRole('button', { name: 'Remove a.pdf' })
+  choose(-1, ...Array.from({ length: 11 }, (_, i) => `r${i}.pdf`))
+  screen.getByText(/nothing changed/)
+  button('Remove a.pdf')
+})
+
 test('a student sees the file name and can remove it', async () => {
   render(<App />)
   choose(0, 'riya.pdf')

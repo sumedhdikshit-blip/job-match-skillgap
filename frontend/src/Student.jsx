@@ -8,6 +8,8 @@ import { SAMPLE } from './sample.js'
 import Results from './Results.jsx'
 
 const STEPS = ['Resume', 'Job', 'Proof']
+const LIMIT = 100000 // the same limit as for text read from a file
+const nearLimit = (text) => text.length >= LIMIT && <p className="note" role="status">The limit of 100,000 characters is reached. Anything longer was cut off.</p>
 
 export default function Student() {
   const [step, setStep] = useState(0)
@@ -94,7 +96,7 @@ export default function Student() {
         <ol className="steps">
           {STEPS.map((name, i) => (
             <li key={name}>
-              <button className={i === step ? 'on' : i < 2 && ready[i] ? 'done' : ''} onClick={() => setStep(i)}>
+              <button aria-current={i === step ? 'step' : undefined} className={i === step ? 'on' : i < 2 && ready[i] ? 'done' : ''} onClick={() => setStep(i)}>
                 <span>{i < 2 && ready[i] && i !== step ? '✓' : i + 1}</span>{name}
               </button>
             </li>
@@ -105,18 +107,22 @@ export default function Student() {
           <>
             <FileDrop onFiles={upload}>{fileName ? 'Replace your resume' : 'Add your resume'}</FileDrop>
             <FileNames names={fileName ? [fileName] : []} onRemove={removeFile} />
-            <label>Or paste the text<textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste your resume text here…" /></label>
+            <label>Or paste the text<textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste your resume text here…" maxLength={LIMIT} /></label>
+            {nearLimit(resume)}
           </>
         )}
         {step === 1 && (
-          <label>Job description
-            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job description here…" />
-          </label>
+          <>
+            <label>Job description
+              <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job description here…" maxLength={LIMIT} />
+            </label>
+            {nearLimit(job)}
+          </>
         )}
         {step === 2 && (
           <>
-            <label>GitHub username (optional)<input type="text" value={username} onChange={(e) => setUsername(e.target.value)} onKeyDown={enter} /></label>
-            {leetcodeAvailable && <label>LeetCode username (optional)<input type="text" value={leetName} onChange={(e) => setLeetName(e.target.value)} onKeyDown={enter} /></label>}
+            <label>GitHub username (optional)<input type="text" value={username} maxLength={200} onChange={(e) => setUsername(e.target.value)} onKeyDown={enter} /></label>
+            {leetcodeAvailable && <label>LeetCode username (optional)<input type="text" value={leetName} maxLength={200} onChange={(e) => setLeetName(e.target.value)} onKeyDown={enter} /></label>}
           </>
         )}
 
@@ -133,6 +139,9 @@ export default function Student() {
         {message && <p className="note" role="status">{message}</p>}
       </div>
 
+      {report && (report.data.resume !== resume || report.data.job !== job) && (
+        <p className="note stale noprint" role="status">You changed the text. The results below are for the old text. Press Analyze again.</p>
+      )}
       {report && <Results key={report.id} {...report} />}
     </>
   )

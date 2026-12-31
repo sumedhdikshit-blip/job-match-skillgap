@@ -2,13 +2,14 @@
 import { checkGitHub, inCode, resumeGitHub } from './github.js'
 import { findSkills, jobPriority, percent } from './skills.js'
 
-export async function rankResumes(job, resumes) {
+export async function rankResumes(job, resumes, progress = () => {}) {
   const wanted = [...findSkills(job)]
   if (!wanted.length) throw new Error('No skills I know were found in the job description')
   const priority = jobPriority(job)
   const must = priority.optional.size ? [...priority.must] : []
   const rows = []
-  for (const resume of resumes) {
+  for (const [i, resume] of resumes.entries()) {
+    progress(`Checking resume ${i + 1} of ${resumes.length}…`)
     const have = findSkills(resume.text)
     const matched = wanted.filter((skill) => have.has(skill))
     const row = {

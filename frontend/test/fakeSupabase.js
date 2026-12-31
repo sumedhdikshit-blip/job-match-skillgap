@@ -15,7 +15,7 @@ export function fakeSupabase() {
     calls.push(`${method} ${url.pathname}`)
     if (url.pathname === '/auth/v1/signup') return reply(USER) // email confirmation is on
     if (url.pathname === '/auth/v1/token') {
-      return body.password === 'right-password' ? reply(session) : reply({ code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400)
+      return body.password === 'right-password-long' ? reply(session) : reply({ code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400)
     }
     if (url.pathname === '/auth/v1/recover') return reply({})
     if (url.pathname === '/auth/v1/user') return reply(USER)

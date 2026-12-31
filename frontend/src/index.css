@@ -45,6 +45,8 @@ button.primary:disabled { opacity: 1; background: var(--tint); color: var(--soft
 button.plain { background: var(--tint); color: var(--text); }
 .account { position: absolute; left: 0; top: 0; padding: 6px 12px; background: var(--tint); color: var(--text); font-size: 0.9rem; }
 .account-card { max-width: 520px; margin-left: auto; margin-right: auto; text-align: left; }
+.account-card h2 { margin: 18px 0 8px; font-size: 1rem; }
+.account-card h2:first-child { margin-top: 0; }
 .error { border-color: var(--bad); }
 .saved { padding: 6px 0; border-top: 1px solid var(--line); }
 .saved summary { overflow-wrap: anywhere; font-weight: 600; }
@@ -183,11 +185,13 @@ summary { cursor: pointer; margin: 6px 0; }
 }
 
 /* depth of field: the form is in focus, the guides beside it are not until pointed at */
-.side section { transition: filter 0.35s, opacity 0.35s; }
+.side section { transition: filter 0.35s; }
 @media screen and (min-width: 1200px) and (hover: hover) and (prefers-contrast: no-preference) {
-  .side:not(:hover) section { filter: blur(0.22px); opacity: 0.92; }
+  .side:not(:hover) section { filter: blur(0.22px); }
 }
 
+/* a focused field must not end up hidden behind the sticky buttons */
+@media screen and (max-width: 480px) { html { scroll-padding-bottom: 110px; } }
 @media screen and (max-width: 480px) { .card { padding: 16px; } .actions { position: sticky; bottom: 0; padding: 10px 0; background: var(--card); } .actions button { min-height: 44px; } }
 @media (max-width: 480px) { .steps button { white-space: nowrap; font-size: 0.88rem; padding-left: 2px; padding-right: 2px; } .ring { width: calc(50% - 10px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
@@ -206,3 +210,7 @@ summary { cursor: pointer; margin: 6px 0; }
   .skill, .ring { break-inside: avoid; }
   .ring { transform: none; }
 }
+
+/* at least 24px to tap (WCAG 2.5.8) */
+button.x, .names button { min-width: 24px; min-height: 24px; }
+summary { min-height: 24px; }

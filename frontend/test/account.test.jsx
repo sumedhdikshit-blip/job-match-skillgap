@@ -36,12 +36,12 @@ test('the form checks what is typed before sending it', () => {
   type(email(), 'riya@example.com')
   type(password(), 'short')
   submit()
-  screen.getByText('Use a password of at least 8 characters.')
+  screen.getByText(/Use a password of at least 15 characters/)
   expect(server.calls.filter((call) => call.includes('/auth/'))).toEqual([])
 })
 
 test('sign up asks to confirm the email', async () => {
-  type(password(), 'right-password')
+  type(password(), 'right-password-long')
   submit()
   await screen.findByText('Check your email to confirm the account, then sign in.')
 })
@@ -61,7 +61,7 @@ test('a wrong password shows the reason, the right one signs in', async () => {
   type(password(), 'wrong-password')
   submit()
   await screen.findByText('Invalid login credentials')
-  type(password(), 'right-password')
+  type(password(), 'right-password-long')
   submit()
   await screen.findByText(/Nothing saved yet/)
 })
@@ -92,4 +92,20 @@ test('sign out reaches the server', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {}) // the pretend browser cannot reload
   click('Sign out')
   await vi.waitFor(() => expect(server.calls).toContain('POST /auth/v1/logout'))
+})
+
+test('a title is never cut through the middle of a character', async () => {
+  const { titleFrom } = await import('../src/lib/account.js')
+  const title = titleFrom(`${'a'.repeat(119)}🙂 and more`)
+  expect(Array.from(title)).toHaveLength(120)
+  expect(title.isWellFormed()).toBe(true)
+})
+
+test('the privacy text says what is really kept and who can see it', () => {
+  render(<App />)
+  const text = document.querySelector('footer').textContent
+  expect(text).toContain('stores your email')
+  expect(text).toContain('The people who run this site can see the database')
+  expect(text).toContain('your sign-in until you sign out')
+  expect(text).not.toContain('Only you can read')
 })

@@ -11,7 +11,7 @@ const GETS = [['score', 'Match scores'], ['gap', 'Skill gaps'], ['check', 'Resum
 
 export function HowItWorks() {
   return (
-    <aside className="side left noprint">
+    <aside className="side left noprint" aria-label="How it works and proof levels">
       <section>
         <h2>How it works</h2>
         <ol className="timeline">
@@ -37,7 +37,7 @@ export function HowItWorks() {
 
 export function WhatYouGet() {
   return (
-    <aside className="side right noprint">
+    <aside className="side right noprint" aria-label="What you get">
       <section>
         <h2>What you get</h2>
         <ul className="gets">

@@ -69,8 +69,8 @@ export default function Defend({ github, connected, busy, onStart, onCopy }) {
           {path && !connected && <p className="hint">Connect a key, or copy the prompt.</p>}
         </>
       )}
-      {loading && <p className="typing">Reading from GitHub…</p>}
-      {error && <p className="note">{error}</p>}
+      {loading && <p className="typing" role="status">Reading from GitHub…</p>}
+      {error && <p className="note" role="alert">{error}</p>}
     </div>
   )
 }

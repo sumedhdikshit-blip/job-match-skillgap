@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import SaveResult from './components/SaveResult.jsx'
 import { FileDrop, FileNames, readFiles } from './components/ui.jsx'
-import { titleFrom } from './lib/account.js'
+import { accountsAvailable, titleFrom } from './lib/account.js'
 import { rankResumes } from './lib/rank.js'
 
 export default function Recruiter() {
@@ -13,9 +13,9 @@ export default function Recruiter() {
 
   async function upload(files) {
     if (busy) return // the ranking in progress is for the current files
+    if (files.length > 10) return setMessage(`Choose 10 resumes or fewer. You chose ${files.length}, so nothing changed.`)
     setRanking(null)
     setResumes([])
-    if (files.length > 10) return setMessage('Choose 10 resumes or fewer.')
     setBusy(true)
     const { read, failed } = await readFiles(files, setMessage)
     setBusy(false)
@@ -28,7 +28,7 @@ export default function Recruiter() {
     setBusy(true)
     setMessage('Ranking…')
     try {
-      setRanking(await rankResumes(job, resumes))
+      setRanking(await rankResumes(job, resumes, setMessage))
       setMessage('')
     } catch (error) {
       setMessage(error.message)
@@ -51,7 +51,7 @@ export default function Recruiter() {
     <>
       <div className="card">
         <h2>Rank resumes for a job</h2>
-        <label>Job description<textarea value={job} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} placeholder="Paste the job description here…" /></label>
+        <label>Job description<textarea value={job} maxLength={100000} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} placeholder="Paste the job description here…" /></label>
         <h3>Resumes <span className="hint">{resumes.length} of 10</span></h3>
         <FileDrop multiple onFiles={upload}>{resumes.length ? 'Choose different resumes' : 'Add up to 10 resumes'}</FileDrop>
         <FileNames names={resumes.map((r) => r.name)} onRemove={remove} disabled={busy} />
@@ -64,7 +64,7 @@ export default function Recruiter() {
       </div>
 
       {ranking && (
-        <div className="card scroll">
+        <div className="card scroll" tabIndex={0} role="region" aria-label="Ranking table">
           <table>
             <thead>
               <tr><th>#</th><th>Resume</th>{must && <th>Must-have</th>}<th>Proven</th><th>Claimed</th><th>Missing</th></tr>
@@ -82,6 +82,7 @@ export default function Recruiter() {
               ))}
             </tbody>
           </table>
+          {accountsAvailable && <p className="hint noprint">Saving keeps the file names of these resumes, which often contain people’s names. Save only if you are allowed to keep them.</p>}
           <SaveResult row={{ kind: 'recruiter', title: titleFrom(job), summary: { rows: ranking.map(({ name, claimed, proven, must, missing }) => ({ name, claimed, proven, must, missing })) } }} />
           <p className="hint">Keyword counts only. Profile ownership is not checked, so ask about their code.</p>
         </div>

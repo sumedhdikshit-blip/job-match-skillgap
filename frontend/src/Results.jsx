@@ -66,6 +66,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
   return (
     <section className="card results">
       <h2 className="printonly">Skill-gap report, {new Date().toLocaleDateString('en-IN')}</h2>
+      <p className="sr" role="status">{checking || pending.ai ? 'Checking your resume…' : 'Your results are ready.'}</p>
       <div className="rings">
         {all.length > 0 && <Ring title="Claimed" value={result.score} hint="Job skills written in the resume" />}
         {mustScore !== null && <Ring title="Must-have" value={mustScore} hint="Only the required skills" />}
@@ -83,7 +84,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       )}
 
       <div className="tabs noprint">
-        {TABS.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+        {TABS.map(([id, label]) => <button key={id} aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
         <button className="print" onClick={() => window.print()} disabled={checking || pending.ai}>Download PDF</button>
       </div>
 
@@ -133,7 +134,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       <div className={panel('skills')}>
         <h3>Skills the job asks for</h3>
         <div className="chips noprint">
-          {FILTERS.map((name) => <button key={name} className={filter === name ? 'chip on' : 'chip'} onClick={() => setFilter(name)}>{name}</button>)}
+          {FILTERS.map((name) => <button key={name} aria-pressed={filter === name} className={filter === name ? 'chip on' : 'chip'} onClick={() => setFilter(name)}>{name}</button>)}
         </div>
         {!all.some(inFilter) && <p className="hint">Nothing here.</p>}
         {all.map((skill) => {
@@ -162,7 +163,7 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       <div className={panel('ai')}>
         <h3>AI meaning match</h3>
         <p className="hint">Matches by meaning, not just words. It can be wrong.</p>
-        {pending.ai && <p className="typing">The AI is reading your resume…</p>}
+        {pending.ai && <p className="typing" role="status">The AI is reading your resume…</p>}
         {!pending.ai && !hasAI && <p className="hint">No AI result for this text.</p>}
         {ai?.matches.map((match, index) => (
           <div key={index} className={`skill ${{ strong: 'proven', partial: 'listed', none: 'missing' }[match.level]}`}>

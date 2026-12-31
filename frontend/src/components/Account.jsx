@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import * as account from '../lib/account.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// NIST SP 800-63B-4 asks for 15 when the password is the only proof of who you are
+const MIN_PASSWORD = 15
 const TITLES = { in: 'Sign in', up: 'Create an account', reset: 'Reset your password', new: 'Choose a new password' }
 
 function SignForm({ mode, setMode }) {
@@ -17,7 +19,7 @@ function SignForm({ mode, setMode }) {
     setDone('')
     if (mode !== 'new' && !EMAIL.test(email.trim())) return setError('Enter a valid email address.')
     if (mode === 'in' && !password) return setError('Enter your password.')
-    if ((mode === 'up' || mode === 'new') && password.length < 8) return setError('Use a password of at least 8 characters.')
+    if ((mode === 'up' || mode === 'new') && password.length < MIN_PASSWORD) return setError(`Use a password of at least ${MIN_PASSWORD} characters. A few words together work well.`)
     setBusy(true)
     try {
       if (mode === 'in') await account.signIn(email.trim(), password)
@@ -41,6 +43,8 @@ function SignForm({ mode, setMode }) {
           <input type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
       )}
+      {(mode === 'up' || mode === 'new') && <p className="hint">At least {MIN_PASSWORD} characters. A few words together are easy to remember.</p>}
+      {mode === 'up' && <p className="hint">We store your email, and only the results you choose to save. The people who run this site can see them. You can delete them or the account at any time. More under “Privacy and your data” below.</p>}
       <button className="primary" disabled={busy}>{busy ? 'Please wait…' : { in: 'Sign in', up: 'Sign up', reset: 'Send reset link', new: 'Save password' }[mode]}</button>
       {error && <p className="note error" role="alert">{error}</p>}
       {done && <p className="note" role="status">{done}</p>}
@@ -105,7 +109,7 @@ function History({ changes }) {
 
   return (
     <>
-      <h3>My history</h3>
+      <h2>My history</h2>
       {items === null && <p className="typing">Loading…</p>}
       {items?.length === 0 && !error && <p className="hint">Nothing saved yet. Run an analysis, then press “Save to my history”.</p>}
       {items?.map((item) => (
@@ -154,7 +158,7 @@ export default function Account() {
             <p>Accounts are not switched on for this site, so results cannot be saved. Everything else works without one.</p>
           ) : user && !recovery ? (
             <>
-              <p>Signed in as <b>{user.email}</b>. Saved results belong to this account and only you can read them.</p>
+              <p>Signed in as <b>{user.email}</b>. Saved results belong to this account. Other users cannot read them.</p>
               <History changes={changes} />
             </>
           ) : (

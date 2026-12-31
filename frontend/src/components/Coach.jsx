@@ -109,14 +109,14 @@ export default function Coach({ data }) {
           {turn.role === 'model' ? <Markdown text={turn.text} /> : turn.text}
         </div>
       ))}
-      {busy && chat.length > 0 && <p className="typing">Thinking…</p>}
+      {busy && chat.length > 0 && <p className="typing" role="status">Thinking…</p>}
       {model && task?.chat && chat.length > 1 && !busy && (
         <form className="row" onSubmit={answer}>
-          <input type="text" placeholder="Type your answer" value={reply} onChange={(e) => setReply(e.target.value)} />
+          <input type="text" aria-label="Your answer" placeholder="Type your answer" value={reply} onChange={(e) => setReply(e.target.value)} />
           <button disabled={!reply.trim()}>Send</button>
         </form>
       )}
-      {message && <p className="note">{message}</p>}
+      {message && <p className="note" role="status">{message}</p>}
 
       <h4>No key? Use any AI</h4>
       <div className="chips">

@@ -37,8 +37,9 @@ export async function startAccounts() {
   if (!accountsAvailable || started) return
   started = true
   // an old or used email link comes back with the reason in the address
-  const reason = new URLSearchParams(window.location.hash.slice(1)).get('error_description')
-  if (reason) set({ linkError: `${reason}. Ask for a new link.` })
+  if (new URLSearchParams(window.location.hash.slice(1)).has('error_description')) {
+    set({ linkError: 'This email link is old or was already used. Ask for a new one.' })
+  }
   try {
     const supabase = await client()
     supabase.auth.onAuthStateChange((event, session) => {
@@ -95,4 +96,4 @@ export async function deleteAccount() {
   await run((s) => s.auth.signOut({ scope: 'local' }))
 }
 
-export const titleFrom = (job) => job.split('\n').map((line) => line.trim()).find(Boolean)?.slice(0, 120) || 'Untitled job'
+export const titleFrom = (job) => Array.from(job.split('\n').map((line) => line.trim()).find(Boolean) || 'Untitled job').slice(0, 120).join('')

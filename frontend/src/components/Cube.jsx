@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 
 const FACES = [0, 1, 2, 3, 4, 5] // one tick on every side, so it reads at a glance
-const IDLE = 0.025 // degrees per millisecond when left alone
+const IDLE = 0.025 // degrees per millisecond of the opening turn
+const INTRO = 4000 // it turns by itself only this long, then waits to be moved
 
 // which way each face points, in the same order as FACES, and where the light comes from
 const NORMALS = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, -1, 0], [0, 1, 0]]
@@ -18,7 +19,7 @@ function lit([nx, ny, nz], x, y) {
   return 0.65 + 0.7 * Math.max(0, side * LIGHT[0] + up * LIGHT[1] + front * LIGHT[2])
 }
 
-// A cube that turns by itself and can be dragged, flicked or turned with arrow keys.
+// A cube that turns briefly when the page opens and can be dragged, flicked or turned with arrow keys.
 export default function Cube() {
   const box = useRef(null)
   const state = useRef({ x: -22, y: 0, vx: 0, vy: IDLE, held: null })
@@ -34,6 +35,7 @@ export default function Cube() {
     // with "reduce motion" on, the cube only moves when the person moves it
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let last = performance.now()
+    const born = last
     let frame = requestAnimationFrame(function spin(now) {
       const s = state.current
       const passed = Math.min(50, now - last)
@@ -41,9 +43,10 @@ export default function Cube() {
       if (!s.held && !calm) {
         s.y += s.vy * passed
         s.x += s.vx * passed
-        // a flick slows down and settles back into the gentle spin
+        // a flick slows down; after the opening turn it comes to rest
         const ease = Math.exp(-passed / 700)
-        s.vy = IDLE + (s.vy - IDLE) * ease
+        const rest = now - born < INTRO ? IDLE : 0
+        s.vy = rest + (s.vy - rest) * ease
         s.vx *= ease
         draw()
       }
@@ -96,7 +99,7 @@ export default function Cube() {
       ref={box}
       className="cube"
       tabIndex={0}
-      role="img"
+      role="group"
       aria-label="3D cube. Drag it or use the arrow keys to turn it."
       title="Drag me"
       onPointerDown={grab}
