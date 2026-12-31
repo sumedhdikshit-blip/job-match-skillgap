@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { extractText } from '../lib/extract.js'
+import Icon from './Icon.jsx'
 
 // counts up from 0 to the score
 function useCount(target) {
@@ -57,16 +58,33 @@ export function FileDrop({ multiple, onFiles, children }) {
         type="file" accept=".pdf,.docx" multiple={multiple} className="sr"
         onChange={(e) => { if (e.target.files.length) onFiles([...e.target.files]); e.target.value = '' }}
       />
+      <Icon name="upload" />
       <b>{children}</b>
       <span>Drop or click. PDF or Word, 5 MB.</span>
     </label>
   )
 }
 
-export async function readFiles(files) {
+// the chosen files, each with its own remove button
+export function FileNames({ names, onRemove, disabled }) {
+  if (!names.length) return null
+  return (
+    <ul className="chips files" aria-label="Chosen files">
+      {names.map((name, i) => (
+        <li key={`${name} ${i}`} className="chip file">
+          {name}
+          <button type="button" className="x" aria-label={`Remove ${name}`} disabled={disabled} onClick={() => onRemove(i)} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export async function readFiles(files, progress = () => {}) {
   const read = []
   const failed = []
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
+    progress(files.length > 1 ? `Reading ${i + 1} of ${files.length}: ${file.name}…` : `Reading ${file.name}…`)
     try {
       const text = await extractText(file)
       if (!text.trim()) throw new Error('No text found. Scanned files will not work yet.')

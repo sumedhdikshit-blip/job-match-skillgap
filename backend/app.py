@@ -31,10 +31,18 @@ async def small_requests(request, call_next):
     return response
 
 # Which web pages may talk to this server (set ALLOWED_ORIGINS when online)
-ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173")
+def allowed_origins(env):
+    value = env.get("ALLOWED_ORIGINS", "")
+    if env.get("RENDER") and not value.strip():
+        raise RuntimeError("ALLOWED_ORIGINS is not set. Put the website address in the Render settings.")
+    origins = [origin.strip().rstrip("/") for origin in (value or "http://localhost:5173").split(",")]
+    if "*" in origins:
+        raise RuntimeError("ALLOWED_ORIGINS must list addresses, not *")
+    return origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip().rstrip("/") for origin in ALLOWED_ORIGINS.split(",")],
+    allow_origins=allowed_origins(os.environ),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -45,12 +53,25 @@ class LeetCodeRequest(BaseModel):
 # Kept in memory: enough for one small server, and empty again after a restart
 CACHE_SECONDS = 600
 LIMIT_PER_MINUTE = 15
-# the visitor address can be faked, so there is also one limit for everybody together
+# one person can use many addresses, so there is also one limit for everybody together
 TOTAL_PER_MINUTE = 60
 MAX_ENTRIES = 1000
 answers = {}  # username -> (time, summary)
 visits = {}  # visitor address -> times of recent requests
 lookups = []  # times of recent requests to LeetCode
+
+def forget_old(now):
+    # usernames and addresses are not kept longer than they are needed
+    for name in [name for name, (saved, _) in answers.items() if now - saved >= CACHE_SECONDS]:
+        del answers[name]
+    for address in [address for address, seen in visits.items() if now - seen[-1] >= 60]:
+        del visits[address]
+
+def visitor(request):
+    # Render's front door overwrites True-Client-IP with the real address. X-Forwarded-For
+    # can be typed by the visitor, and elsewhere so can True-Client-IP, so neither is trusted there.
+    real = request.headers.get("true-client-ip", "") if os.environ.get("RENDER") else ""
+    return real or (request.client.host if request.client else "")
 
 def allow(address, now):
     recent = [seen for seen in visits.get(address, []) if now - seen < 60]
@@ -112,7 +133,8 @@ def health():
 @app.post("/api/v1/leetcode")
 def leetcode(data: LeetCodeRequest, request: Incoming):
     now = time.time()
-    if not allow(request.client.host if request.client else "", now):
+    forget_old(now)
+    if not allow(visitor(request), now):
         raise HTTPException(429, "Too many requests. Wait a minute and try again.")
     username = leetcode_username(data.username)
     saved = answers.get(username.lower())

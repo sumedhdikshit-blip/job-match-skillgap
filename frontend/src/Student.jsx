@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileDrop, readFiles } from './components/ui.jsx'
+import { FileDrop, FileNames, readFiles } from './components/ui.jsx'
 import { checkGitHub } from './lib/github.js'
 import { checkLeetCode, leetcodeAvailable, wakeServer } from './lib/leetcode.js'
 import { meaningMatch } from './lib/meaning.js'
@@ -17,17 +17,37 @@ export default function Student() {
   const [leetName, setLeetName] = useState('')
   const [report, setReport] = useState(null)
   const [message, setMessage] = useState('')
+  const [fileName, setFileName] = useState('')
   const latest = useRef(0)
+  const reading = useRef(0) // a removed or newer file must not come back
   const ready = [resume.trim(), job.trim(), true]
 
   useEffect(wakeServer, [])
 
   async function upload(files) {
-    setMessage('Reading file…')
-    const { read, failed } = await readFiles(files)
-    if (read.length) setResume(read[0].text)
-    setMessage(failed.join(', '))
+    const id = ++reading.current
+    const { read, failed } = await readFiles(files, setMessage)
+    if (id !== reading.current) return
+    if (read.length) {
+      setResume(read[0].text)
+      setFileName(read[0].name)
+    }
+    setMessage(failed.length ? `${failed.join(', ')} Try another file, or paste the text.` : '')
   }
+
+  function removeFile() {
+    reading.current++
+    latest.current++
+    setFileName('')
+    setResume('')
+    setReport(null)
+    setMessage('')
+  }
+
+  const needed = step === 0 && !ready[0] ? 'Add a resume file or paste its text to continue.'
+    : step === 1 && !ready[1] ? 'Paste the job description to continue.'
+    : step === 2 && !(ready[0] && ready[1]) ? `Add your ${[!ready[0] && 'resume', !ready[1] && 'job description'].filter(Boolean).join(' and ')} to analyze.`
+    : ''
 
   function run() {
     const id = ++latest.current
@@ -59,6 +79,8 @@ export default function Student() {
 
   function sample() {
     latest.current++
+    reading.current++
+    setFileName('')
     setResume(SAMPLE.resume)
     setJob(SAMPLE.job)
     setReport(null)
@@ -81,13 +103,14 @@ export default function Student() {
 
         {step === 0 && (
           <>
-            <FileDrop onFiles={upload}>Add your resume</FileDrop>
-            <label>Or paste the text<textarea value={resume} onChange={(e) => setResume(e.target.value)} /></label>
+            <FileDrop onFiles={upload}>{fileName ? 'Replace your resume' : 'Add your resume'}</FileDrop>
+            <FileNames names={fileName ? [fileName] : []} onRemove={removeFile} />
+            <label>Or paste the text<textarea value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste your resume text here…" /></label>
           </>
         )}
         {step === 1 && (
           <label>Job description
-            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job post" />
+            <textarea value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job description here…" />
           </label>
         )}
         {step === 2 && (
@@ -97,14 +120,15 @@ export default function Student() {
           </>
         )}
 
-        <div className="row between">
+        <div className="row between actions">
           <button className="plain" onClick={sample}>Try a sample</button>
           <div className="row">
             {step > 0 && <button className="plain" onClick={() => setStep(step - 1)}>Back</button>}
             {step < 2
-              ? <button onClick={() => setStep(step + 1)} disabled={!ready[step]}>Next</button>
-              : <button onClick={run} disabled={!ready[0] || !ready[1]}>Analyze</button>}
+              ? <button className="primary" onClick={() => setStep(step + 1)} disabled={!ready[step]} aria-describedby={needed ? 'student-needed' : undefined}>Next</button>
+              : <button className="primary" onClick={run} disabled={!ready[0] || !ready[1]} aria-describedby={needed ? 'student-needed' : undefined}>Analyze</button>}
           </div>
+          {needed && <p className="why" id="student-needed">{needed}</p>}
         </div>
         {message && <p className="note" role="status">{message}</p>}
       </div>

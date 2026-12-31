@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { FileDrop, readFiles } from './components/ui.jsx'
+import SaveResult from './components/SaveResult.jsx'
+import { FileDrop, FileNames, readFiles } from './components/ui.jsx'
+import { titleFrom } from './lib/account.js'
 import { rankResumes } from './lib/rank.js'
 
 export default function Recruiter() {
@@ -14,8 +16,9 @@ export default function Recruiter() {
     setRanking(null)
     setResumes([])
     if (files.length > 10) return setMessage('Choose 10 resumes or fewer.')
-    setMessage('Reading files…')
-    const { read, failed } = await readFiles(files)
+    setBusy(true)
+    const { read, failed } = await readFiles(files, setMessage)
+    setBusy(false)
     setResumes(read)
     setMessage(failed.length ? `Could not read: ${failed.join(', ')}` : '')
   }
@@ -33,16 +36,30 @@ export default function Recruiter() {
     setBusy(false)
   }
 
+  function remove(index) {
+    setResumes(resumes.filter((_, i) => i !== index))
+    setRanking(null)
+    setMessage('')
+  }
+
+  const lacking = [!job.trim() && 'a job description', !resumes.length && 'at least one resume'].filter(Boolean)
+  const needed = lacking.length ? `Add ${lacking.join(' and ')} to rank.` : ''
+
   const must = ranking?.some((row) => row.must !== null)
 
   return (
     <>
       <div className="card">
-        <label>Job description<textarea value={job} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} /></label>
-        <FileDrop multiple onFiles={upload}>Add up to 10 resumes</FileDrop>
-        {resumes.length > 0 && <div className="chips">{resumes.map((r, i) => <span key={i} className="chip">{r.name}</span>)}</div>}
-        <p className="hint">Files stay in your browser. GitHub links in them are checked.</p>
-        <button onClick={rank} disabled={!job.trim() || resumes.length === 0 || busy}>{busy ? 'Ranking…' : 'Rank resumes'}</button>
+        <h2>Rank resumes for a job</h2>
+        <label>Job description<textarea value={job} disabled={busy} onChange={(e) => { setJob(e.target.value); setRanking(null) }} placeholder="Paste the job description here…" /></label>
+        <h3>Resumes <span className="hint">{resumes.length} of 10</span></h3>
+        <FileDrop multiple onFiles={upload}>{resumes.length ? 'Choose different resumes' : 'Add up to 10 resumes'}</FileDrop>
+        <FileNames names={resumes.map((r) => r.name)} onRemove={remove} disabled={busy} />
+        <p className="hint">Choosing again replaces the list. Files stay in your browser. GitHub links in them are checked.</p>
+        <div className="row between actions">
+          {needed ? <p className="why" id="recruiter-needed">{needed}</p> : <span />}
+          <button className="primary" onClick={rank} disabled={Boolean(needed) || busy} aria-describedby={needed ? 'recruiter-needed' : undefined}>{busy ? 'Working…' : 'Rank resumes'}</button>
+        </div>
         {message && <p className="note" role="status">{message}</p>}
       </div>
 
@@ -65,6 +82,7 @@ export default function Recruiter() {
               ))}
             </tbody>
           </table>
+          <SaveResult row={{ kind: 'recruiter', title: titleFrom(job), summary: { rows: ranking.map(({ name, claimed, proven, must, missing }) => ({ name, claimed, proven, must, missing })) } }} />
           <p className="hint">Keyword counts only. Profile ownership is not checked, so ask about their code.</p>
         </div>
       )}

@@ -1,24 +1,35 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import Account from './components/Account.jsx'
 import Cube from './components/Cube.jsx'
 import { HowItWorks, WhatYouGet } from './components/Sides.jsx'
+import { accountsAvailable } from './lib/account.js'
 import { startTilt } from './lib/tilt.js'
 import Recruiter from './Recruiter.jsx'
 import Student from './Student.jsx'
 
-// the person's own choice if they made one, otherwise the system setting
+// dark unless the person chose light
 function startDark() {
   try {
-    const saved = localStorage.getItem('theme')
-    if (saved) return saved === 'dark'
+    return localStorage.getItem('theme') !== 'light'
   } catch {
-    // storage can be blocked; the page still works
+    return true // storage can be blocked; the page still works
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 export default function App() {
   const [mode, setMode] = useState('student')
   const [dark, setDark] = useState(startDark)
+
+  // clears what this browser holds, which also signs out here; saved results are deleted from the account panel
+  function clearAll() {
+    try {
+      localStorage.clear()
+      sessionStorage.clear()
+    } catch {
+      // nothing was saved
+    }
+    window.location.reload()
+  }
 
   // before the first paint, so a dark page never flashes white
   useLayoutEffect(() => {
@@ -57,6 +68,7 @@ export default function App() {
           <button className={mode === 'student' ? 'on' : ''} onClick={() => setMode('student')}>Student</button>
           <button className={mode === 'recruiter' ? 'on' : ''} onClick={() => setMode('recruiter')}>Recruiter</button>
         </nav>
+        <Account />
       </header>
 
       <div className="columns">
@@ -71,14 +83,23 @@ export default function App() {
 
       <footer className="noprint">
         <details>
-          <summary>Privacy and fair use</summary>
+          <summary>Privacy and your data</summary>
           <ul>
-            <li>We never upload or store your resume file.</li>
-            <li>Usernames go to GitHub, and to LeetCode through our server.</li>
-            <li>The matching model downloads once from Hugging Face and jsDelivr, then runs on your device.</li>
-            <li>The optional AI coach sends your text or code file to the AI you pick. Emails, phones and links are removed, your name may remain. Your key is not saved.</li>
+            <li>Your resume file is read in your browser and never uploaded or given a web address.</li>
+            {accountsAvailable ? (
+              <li>An account is optional. Only a result you press Save on is stored (in Supabase): the first line of the job, scores, skill names, and for recruiters the resume file names. Never the resume itself. Only you can read it, and you can delete it or your account.</li>
+            ) : (
+              <li>Accounts are not switched on for this site, so nothing about you is stored in a database.</li>
+            )}
+            <li>Resume text, job text and unsaved results stay in this page. Refreshing or closing it removes them.</li>
+            <li>This browser remembers only your light or dark choice.</li>
+            <li>Usernames go to GitHub, and to LeetCode through our small server, which reuses the answer for 10 minutes and counts requests per address in memory.</li>
+            <li>The matching model downloads from Hugging Face and jsDelivr, then runs on your device.</li>
+            <li>The optional AI coach sends your text or code file to the AI you pick, under its own privacy rules. Emails, phones and links are removed, your name may remain. Your key is not saved.</li>
+            <li>The companies hosting this site may keep their own visit logs.</li>
             <li>Scores can be wrong. Do not judge anyone by a score alone.</li>
           </ul>
+          <button className="plain" onClick={clearAll}>Clear everything</button>
         </details>
       </footer>
     </main>

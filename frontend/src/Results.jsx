@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Coach from './components/Coach.jsx'
+import SaveResult from './components/SaveResult.jsx'
 import { Ring } from './components/ui.jsx'
+import { titleFrom } from './lib/account.js'
 import { inCode } from './lib/github.js'
 import { checkResume } from './lib/resumeCheck.js'
 import { percent } from './lib/skills.js'
@@ -73,6 +75,12 @@ export default function Results({ data, result, github, leet, ai, notes, pending
       {pending.ai && aiProgress > 0 && aiProgress < 100 && <p className="hint">Downloading the AI model once: {aiProgress}%</p>}
       {all.length === 0 && <p className="note">No skills I know were found in the job description.</p>}
       {notes.map((note) => <p key={note} className="note">{note}</p>)}
+      {all.length > 0 && (
+        <SaveResult
+          waiting={checking}
+          row={{ kind: 'student', title: titleFrom(data.job), summary: { score: result.score, mustScore, proven: checked ? percent(proven.length, all.length) : null, matched, missing } }}
+        />
+      )}
 
       <div className="tabs noprint">
         {TABS.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}

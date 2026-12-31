@@ -12,6 +12,9 @@ USER = {
 class Visitor:
     client = None
 
+    def __init__(self, headers=None):
+        self.headers = headers or {}
+
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
@@ -40,6 +43,26 @@ class ServerTests(unittest.TestCase):
     def test_odd_reply_is_a_clear_error(self):
         with mock.patch.object(app, "fetch_leetcode", return_value={}):
             self.assertEqual(self.refused("riya"), 502)
+
+    def test_typed_address_is_not_trusted(self):
+        fake = Visitor({"true-client-ip": "1.2.3.4", "x-forwarded-for": "1.2.3.4"})
+        with mock.patch.dict(app.os.environ, {}, clear=True):
+            self.assertEqual(app.visitor(fake), "")
+        with mock.patch.dict(app.os.environ, {"RENDER": "true"}):
+            self.assertEqual(app.visitor(fake), "1.2.3.4")
+            self.assertEqual(app.visitor(Visitor({"x-forwarded-for": "1.2.3.4"})), "")
+
+    def test_old_data_is_forgotten(self):
+        app.answers["riya"] = (0, {})
+        app.visits["1.2.3.4"] = [0]
+        app.forget_old(app.CACHE_SECONDS)
+        self.assertEqual((app.answers, app.visits), ({}, {}))
+
+    def test_wrong_settings_stop_the_start(self):
+        for env in ({"RENDER": "true"}, {"ALLOWED_ORIGINS": "*"}):
+            with self.assertRaises(RuntimeError):
+                app.allowed_origins(env)
+        self.assertEqual(app.allowed_origins({"ALLOWED_ORIGINS": "https://a.example/"}), ["https://a.example"])
 
     def test_rate_limit(self):
         with mock.patch.object(app, "fetch_leetcode", return_value=USER):

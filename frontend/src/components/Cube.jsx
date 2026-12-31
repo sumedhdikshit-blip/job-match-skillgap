@@ -1,7 +1,22 @@
 import { useEffect, useRef } from 'react'
 
-const FACES = ['✓', 'GH', 'AI', 'CV', '{ }', '★']
+const FACES = [0, 1, 2, 3, 4, 5] // one tick on every side, so it reads at a glance
 const IDLE = 0.025 // degrees per millisecond when left alone
+
+// which way each face points, in the same order as FACES, and where the light comes from
+const NORMALS = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, -1, 0], [0, 1, 0]]
+const LIGHT = [-0.5, -0.7, 0.5]
+
+// how brightly a face is lit (0.65 to 1.35) when the cube is turned by x and y degrees
+function lit([nx, ny, nz], x, y) {
+  const a = (y * Math.PI) / 180
+  const b = (x * Math.PI) / 180
+  const side = nx * Math.cos(a) + nz * Math.sin(a)
+  const depth = nz * Math.cos(a) - nx * Math.sin(a)
+  const up = ny * Math.cos(b) - depth * Math.sin(b)
+  const front = ny * Math.sin(b) + depth * Math.cos(b)
+  return 0.65 + 0.7 * Math.max(0, side * LIGHT[0] + up * LIGHT[1] + front * LIGHT[2])
+}
 
 // A cube that turns by itself and can be dragged, flicked or turned with arrow keys.
 export default function Cube() {
@@ -10,7 +25,9 @@ export default function Cube() {
 
   const draw = () => {
     const { x, y } = state.current
-    if (box.current) box.current.style.transform = `rotateX(${x}deg) rotateY(${y}deg)`
+    if (!box.current) return
+    box.current.style.transform = `rotateX(${x}deg) rotateY(${y}deg)`
+    Array.from(box.current.children).forEach((face, i) => { face.style.filter = `brightness(${lit(NORMALS[i], x, y)})` })
   }
 
   useEffect(() => {
@@ -88,7 +105,7 @@ export default function Cube() {
       onPointerCancel={drop}
       onKeyDown={keys}
     >
-      {FACES.map((face) => <i key={face}>{face}</i>)}
+      {FACES.map((face) => <i key={face}>✓</i>)}
     </div>
   )
 }

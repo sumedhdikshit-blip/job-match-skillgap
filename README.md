@@ -48,7 +48,22 @@ The GitHub check reads public repository names, descriptions, topics, main langu
 The API key is kept only in the page's memory and is gone after a refresh. Emails, phone numbers and links are removed from the resume before it is sent, but names may remain. On Gemini's free tier Google may use and review what is sent, and Gemini API users must be 18 or older.
 
 ## Tech Stack
-React (Vite), Transformers.js, pdf.js, Mammoth, FastAPI (only for LeetCode), Gemini, OpenAI, Claude, Groq and xAI APIs (optional)
+React (Vite), Transformers.js, pdf.js, Mammoth, FastAPI (only for LeetCode), Supabase (optional accounts), Gemini, OpenAI, Claude, Groq and xAI APIs (optional)
+
+## Accounts (optional)
+Analysis and ranking work without an account. An account only adds **saved history**: the person presses "Save to my history", and can delete one result, all of them, or the account.
+
+Saved: the first line of the job, scores, skill names, and for recruiters the resume file names. Never the resume itself. Accounts use [Supabase](https://supabase.com) (free plan); passwords go straight to it.
+
+**Set up**
+1. Create a project at supabase.com.
+2. SQL Editor: paste `supabase/migrations/0001_saved_analyses.sql` and press Run. Later changes go in new numbered files, run in order.
+3. Authentication > Providers > Email: keep "Confirm email" on and set the minimum password length to 8.
+4. Authentication > URL Configuration: set Site URL to the website address, and add it (and `http://localhost:5173` for your computer) to Redirect URLs. Confirm and reset links open there.
+5. Project Settings > API: copy the URL and the **anon / publishable** key into `frontend/.env.local` or Vercel. Never the secret or `service_role` key; the build stops if you do.
+6. Before real users: add your own email sender (Authentication > SMTP), because the built-in one only sends a few emails an hour.
+
+**Check it works:** sign up, confirm by email, sign in, save a result, reload, delete it, and try "Forgot password?".
 
 ## Run Locally
 You need Node.js, and Python 3.12 for the LeetCode check. Then open http://localhost:5173.
@@ -93,12 +108,43 @@ Notes:
 - Render's free server sleeps when unused, so the first LeetCode check can take about a minute.
 - `frontend/vercel.json` lists the only places the page may talk to. If the server is not on `onrender.com`, or you add an AI provider, add its address there.
 
+## Settings
+| Name | Where | What it is |
+|---|---|---|
+| `VITE_API_URL` | Website (Vercel) | Address of the LeetCode server. Public, not a secret |
+| `VITE_SUPABASE_URL` | Website (Vercel) | Supabase project address. Optional |
+| `VITE_SUPABASE_ANON_KEY` | Website (Vercel) | Supabase public key. Optional, set with the URL |
+| `ALLOWED_ORIGINS` | Server (Render) | Website addresses allowed to call the server. Required on Render |
+| `RENDER` | Set by Render itself | Lets the server read the visitor's real address |
+
+Examples are in `frontend/.env.example` and `backend/.env.example`. Everything starting with `VITE_` is visible to visitors. The project needs no secret key.
+
+Build and start: `npm run build` then `npm run preview` in `frontend` (Vercel does the build itself); the server starts with `uvicorn app:app --host 0.0.0.0 --port 8000 --no-proxy-headers` and answers `/health`.
+
+## Privacy and Security
+**In place**
+- Resumes are read in the browser; no file is uploaded or gets a web address
+- Only PDF and Word files, 5 MB each, checked by content; huge unpacked Word files are refused
+- Accounts are handled by Supabase; row level security lets each person read and delete only their own results, and the browser cannot set the owner
+- Nothing is stored unless the person presses Save
+- Content Security Policy and other security headers on the website
+- The server accepts only a username, limits request size and rate, and hides its API pages
+- "Clear everything" (under "Privacy and your data") or a refresh removes what the page holds
+
+**Not included**
+- Admin pages, payments and two-step sign-in
+- CAPTCHA on sign-up (Supabase can add one). Sign-in rate limits are Supabase's own
+- The AI key is the user's own. It stays in the page's memory and goes straight to the AI company
+- No prompt fully stops text in a document from influencing an AI answer
+
 ## Tests
     cd frontend
     npm test
 
     cd backend
     python -m unittest
+
+`npm test` also runs the database migration in an in-memory Postgres and tries to break its access rules, and clicks through sign-up, sign-in, reset and history against a stand-in for Supabase. It does not replace one manual check with a real project.
 
 GitHub runs both on every pull request and every push to main (`.github/workflows/test.yml`).
 
@@ -117,4 +163,4 @@ GitHub runs both on every pull request and every push to main (`.github/workflow
 - Recognise more skills
 - Verify that the GitHub account belongs to the user
 - Read the source code for stronger proof
-- Save a student's progress over time
+- Show progress over time from the saved history
